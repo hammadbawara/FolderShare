@@ -209,32 +209,16 @@ fun DevicesScreen(
                                             textAlign = TextAlign.Center
                                         )
                                         Spacer(modifier = Modifier.height(20.dp))
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                        OutlinedButton(
+                                            onClick = { viewModel.showManualIpDialog() }
                                         ) {
-                                            OutlinedButton(
-                                                onClick = { viewModel.showManualIpDialog() }
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Lan,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text("Connect manually")
-                                            }
-                                            FilledTonalButton(
-                                                onClick = onGetOnOtherDevicesClick
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.QrCode2,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text("Get on Other Devices")
-                                            }
+                                            Icon(
+                                                imageVector = Icons.Default.Lan,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text("Connect manually")
                                         }
                                     } else {
                                         Text(
