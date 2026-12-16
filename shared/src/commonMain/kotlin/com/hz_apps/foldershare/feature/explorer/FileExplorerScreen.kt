@@ -39,8 +39,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.hz_apps.foldershare.ui.components.AppSnackbarDefaults
+import com.hz_apps.foldershare.ui.components.AppSnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -244,25 +245,19 @@ fun FileExplorerScreen(
             )
         },
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState) { snackbarData ->
+            AppSnackbarHost(hostState = snackbarHostState) { snackbarData ->
                 val rawMessage = snackbarData.visuals.message
                 val isSuccessTick = rawMessage.startsWith("✓ ")
                 val cleanMessage = if (isSuccessTick) rawMessage.removePrefix("✓ ") else rawMessage
                 val isError = activeSnackbarIsError && !isSuccessTick
+                val colors = AppSnackbarDefaults.colors(isError = isError)
 
                 Snackbar(
                     modifier = Modifier.padding(16.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    containerColor = if (isError) {
-                        MaterialTheme.colorScheme.errorContainer
-                    } else {
-                        MaterialTheme.colorScheme.inverseSurface
-                    },
-                    contentColor = if (isError) {
-                        MaterialTheme.colorScheme.onErrorContainer
-                    } else {
-                        MaterialTheme.colorScheme.inverseOnSurface
-                    }
+                    shape = AppSnackbarDefaults.shape,
+                    containerColor = colors.containerColor,
+                    contentColor = colors.contentColor,
+                    actionContentColor = colors.actionColor
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -272,14 +267,14 @@ fun FileExplorerScreen(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "Success",
-                                tint = MaterialTheme.colorScheme.inversePrimary,
+                                tint = colors.accentColor,
                                 modifier = Modifier.size(20.dp)
                             )
                         } else if (isError) {
                             Icon(
                                 imageVector = Icons.Default.Warning,
                                 contentDescription = "Error",
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = colors.accentColor,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
