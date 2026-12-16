@@ -1,7 +1,7 @@
 package com.hz_apps.foldershare.core.proxy
 
 import com.hz_apps.foldershare.core.explorer.repository.RemoteFileRepository
-import com.hz_apps.foldershare.core.explorer.repository.createHttpClient
+import com.hz_apps.foldershare.core.explorer.repository.createStreamingHttpClient
 import com.hz_apps.foldershare.core.explorer.util.PathUtils
 import com.hz_apps.foldershare.core.server.isClientDisconnect
 import com.hz_apps.foldershare.core.server.serverEngineFactory
@@ -49,7 +49,7 @@ import kotlinx.coroutines.sync.withLock
  * when streaming activity finishes.
  */
 class LocalStreamProxy(
-    private val client: HttpClient = createHttpClient(),
+    private val client: HttpClient = createStreamingHttpClient(),
     private val repository: RemoteFileRepository? = null
 ) {
     private val _activeStreamsCount = MutableStateFlow(0)
@@ -162,7 +162,7 @@ class LocalStreamProxy(
                                     executeProxyRequest(targetUrl)
                                 } catch (t: Throwable) {
                                     var refreshedSuccess = false
-                                    if (!deviceId.isNullOrBlank() && !path.isNullOrBlank() && repository != null && !isClientDisconnect(t)) {
+                                    if (!call.response.isCommitted && !deviceId.isNullOrBlank() && !path.isNullOrBlank() && repository != null && !isClientDisconnect(t)) {
                                         val refreshedUrl = runCatching { repository.getDownloadUrl(deviceId, path) }.getOrNull()
                                         if (!refreshedUrl.isNullOrBlank()) {
                                             try {
@@ -171,7 +171,7 @@ class LocalStreamProxy(
                                             } catch (_: Exception) {}
                                         }
                                     }
-                                    if (!refreshedSuccess && !isClientDisconnect(t)) {
+                                    if (!refreshedSuccess && !call.response.isCommitted && !isClientDisconnect(t)) {
                                         call.respond(HttpStatusCode.BadGateway, t.message ?: "Proxy error")
                                     }
                                 }
@@ -201,8 +201,10 @@ class LocalStreamProxy(
             try {
                 val s = createServer(0)
                 s.start(wait = false)
+                val actualPort = s.engine.resolvedConnectors().firstOrNull()?.port
+                    ?: throw IllegalStateException("Failed to resolve bound proxy port")
                 server = s
-                boundPort = defaultPort
+                boundPort = actualPort
                 _isProxyRunning.value = true
                 return boundPort
             } catch (fallbackEx: Exception) {
@@ -235,7 +237,7 @@ class LocalStreamProxy(
         return "http://127.0.0.1:$port/stream/$encodedFileName?$queryString"
     }
 
-    fun stop() {
+    suspend fun stop() = lock.withLock {
         try {
             server?.stop(1000, 2000)
         } catch (e: Exception) {

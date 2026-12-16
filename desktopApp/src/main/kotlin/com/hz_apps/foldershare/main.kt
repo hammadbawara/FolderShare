@@ -11,17 +11,20 @@ import androidx.compose.ui.window.application
 import com.hz_apps.foldershare.core.discovery.DeviceDiscoveryEngine
 import com.hz_apps.foldershare.core.discovery.JvmDeviceDiscoveryEngine
 import com.hz_apps.foldershare.core.explorer.util.PlatformFileHandler
+import com.hz_apps.foldershare.core.proxy.LocalStreamProxy
 import com.hz_apps.foldershare.core.server.ServerManager
 import com.hz_apps.foldershare.di.initKoin
 import com.hz_apps.foldershare.ui.components.ActionProgressDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 fun main() {
     val koinApp = initKoin()
     val serverManager = koinApp.koin.get<ServerManager>()
+    val localStreamProxy = koinApp.koin.get<LocalStreamProxy>()
     val discoveryEngine = koinApp.koin.get<DeviceDiscoveryEngine>()
     val platformFileHandler = koinApp.koin.get<PlatformFileHandler>()
 
@@ -31,6 +34,9 @@ fun main() {
 
     Runtime.getRuntime().addShutdownHook(
         Thread {
+            runBlocking {
+                runCatching { localStreamProxy.stop() }
+            }
             runCatching { platformFileHandler.clearTemporaryDirectory() }
         }
     )
@@ -50,6 +56,7 @@ fun main() {
                         withContext(Dispatchers.IO) {
                             shutdownProgressText = "Stopping server..."
                             runCatching { serverManager.stopServer() }
+                            runCatching { localStreamProxy.stop() }
                             shutdownProgressText = "Unregistering services..."
                             runCatching { discoveryEngine.unregisterService() }
                             if (discoveryEngine is JvmDeviceDiscoveryEngine) {

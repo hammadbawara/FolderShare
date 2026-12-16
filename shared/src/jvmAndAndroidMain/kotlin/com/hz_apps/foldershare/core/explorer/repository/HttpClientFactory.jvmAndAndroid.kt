@@ -10,7 +10,10 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 
-actual fun createHttpClient(): HttpClient {
+private fun createOkHttpClient(
+    socketTimeoutMs: Long?,
+    readTimeoutMillis: Long
+): HttpClient {
     val trustAllManager = object : X509TrustManager {
         override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
         override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
@@ -22,14 +25,14 @@ actual fun createHttpClient(): HttpClient {
 
     return HttpClient(OkHttp) {
         install(HttpTimeout) {
-            requestTimeoutMillis = null // Disable request timeout for long uploads
+            requestTimeoutMillis = null // Disable request timeout for long uploads/streams
             connectTimeoutMillis = 15_000L
-            socketTimeoutMillis = 60_000L
+            socketTimeoutMillis = socketTimeoutMs
         }
         engine {
             config {
                 connectTimeout(15, TimeUnit.SECONDS)
-                readTimeout(60, TimeUnit.SECONDS)
+                readTimeout(readTimeoutMillis, TimeUnit.MILLISECONDS)
                 writeTimeout(0, TimeUnit.MILLISECONDS) // Disable write timeout for large streaming uploads
                 sslSocketFactory(sslContext.socketFactory, trustAllManager)
                 hostnameVerifier { _, _ -> true }
@@ -37,3 +40,13 @@ actual fun createHttpClient(): HttpClient {
         }
     }
 }
+
+actual fun createHttpClient(): HttpClient = createOkHttpClient(
+    socketTimeoutMs = 60_000L,
+    readTimeoutMillis = 60_000L
+)
+
+actual fun createStreamingHttpClient(): HttpClient = createOkHttpClient(
+    socketTimeoutMs = null,
+    readTimeoutMillis = 0L
+)

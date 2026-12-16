@@ -20,10 +20,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Android Foreground Service for LocalStreamProxy.
@@ -47,7 +50,11 @@ class StreamProxyService : Service(), KoinComponent {
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var isServiceStarted = false
+    private var streamObserverJob: Job? = null
     private var idleCheckJob: Job? = null
+    private var wakeLockReleaseJob: Job? = null
+    private var wakeLockRenewJob: Job? = null
+    private var shutdownJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -68,10 +75,20 @@ class StreamProxyService : Service(), KoinComponent {
     }
 
     private fun startForegroundProxyInternal() {
-        if (isServiceStarted) return
-        isServiceStarted = true
+        shutdownJob?.cancel()
+        shutdownJob = null
 
-        acquireWakeLock()
+        if (isServiceStarted) {
+            idleCheckJob?.cancel()
+            serviceScope.launch {
+                localStreamProxy.ensureStarted()
+                if (localStreamProxy.activeStreamsCount.value == 0) {
+                    scheduleIdleShutdown()
+                }
+            }
+            return
+        }
+        isServiceStarted = true
 
         val notification = buildNotification("Media proxy active")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -80,26 +97,49 @@ class StreamProxyService : Service(), KoinComponent {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        serviceScope.launch {
+        streamObserverJob?.cancel()
+        streamObserverJob = serviceScope.launch {
             // Ensure local proxy engine is started
             localStreamProxy.ensureStarted()
 
-            // Observe active streams count for dynamic notification and automatic idle shutdown
+            // Observe active streams count for dynamic notification, WakeLock lifecycle, and idle shutdown
             localStreamProxy.activeStreamsCount.collectLatest { activeCount ->
                 idleCheckJob?.cancel()
+                wakeLockReleaseJob?.cancel()
+                wakeLockRenewJob?.cancel()
+
                 if (activeCount > 0) {
+                    acquireWakeLock()
+                    wakeLockRenewJob = serviceScope.launch {
+                        while (isActive && localStreamProxy.activeStreamsCount.value > 0) {
+                            delay(WAKELOCK_RENEW_INTERVAL)
+                            if (localStreamProxy.activeStreamsCount.value > 0) {
+                                acquireWakeLock()
+                            }
+                        }
+                    }
                     val text = "Streaming media to external player ($activeCount active)..."
                     updateNotification(text)
                 } else {
                     updateNotification("Media proxy idle")
-                    // Schedule auto-shutdown after 1 minute of zero activity
-                    idleCheckJob = serviceScope.launch {
-                        delay(1.minutes)
+                    wakeLockReleaseJob = serviceScope.launch {
+                        delay(WAKELOCK_RELEASE_GRACE_PERIOD)
                         if (localStreamProxy.activeStreamsCount.value == 0) {
-                            stopProxyAndShutdown()
+                            releaseWakeLock()
                         }
                     }
+                    scheduleIdleShutdown()
                 }
+            }
+        }
+    }
+
+    private fun scheduleIdleShutdown() {
+        idleCheckJob?.cancel()
+        idleCheckJob = serviceScope.launch {
+            delay(IDLE_SHUTDOWN_TIMEOUT)
+            if (localStreamProxy.activeStreamsCount.value == 0) {
+                stopProxyAndShutdown()
             }
         }
     }
@@ -114,8 +154,17 @@ class StreamProxyService : Service(), KoinComponent {
         if (!isServiceStarted && wakeLock?.isHeld != true) return
         isServiceStarted = false
 
+        streamObserverJob?.cancel()
+        streamObserverJob = null
         idleCheckJob?.cancel()
-        serviceScope.launch {
+        idleCheckJob = null
+        wakeLockReleaseJob?.cancel()
+        wakeLockReleaseJob = null
+        wakeLockRenewJob?.cancel()
+        wakeLockRenewJob = null
+
+        shutdownJob?.cancel()
+        shutdownJob = serviceScope.launch {
             localStreamProxy.stop()
             releaseWakeLock()
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -123,6 +172,7 @@ class StreamProxyService : Service(), KoinComponent {
         }
     }
 
+    @Synchronized
     private fun acquireWakeLock() {
         if (wakeLock == null) {
             val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -133,13 +183,10 @@ class StreamProxyService : Service(), KoinComponent {
                 setReferenceCounted(false)
             }
         }
-        wakeLock?.let {
-            if (!it.isHeld) {
-                it.acquire(10 * 60 * 1000L /* 10 mins fallback timeout */)
-            }
-        }
+        wakeLock?.acquire(WAKELOCK_TIMEOUT_MS)
     }
 
+    @Synchronized
     private fun releaseWakeLock() {
         wakeLock?.let {
             if (it.isHeld) {
@@ -200,7 +247,23 @@ class StreamProxyService : Service(), KoinComponent {
     }
 
     override fun onDestroy() {
-        stopProxyAndShutdown()
+        isServiceStarted = false
+        streamObserverJob?.cancel()
+        streamObserverJob = null
+        idleCheckJob?.cancel()
+        idleCheckJob = null
+        wakeLockReleaseJob?.cancel()
+        wakeLockReleaseJob = null
+        wakeLockRenewJob?.cancel()
+        wakeLockRenewJob = null
+        shutdownJob?.cancel()
+        shutdownJob = null
+
+        runBlocking {
+            runCatching { localStreamProxy.stop() }
+        }
+        releaseWakeLock()
+        stopForeground(STOP_FOREGROUND_REMOVE)
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -213,5 +276,9 @@ class StreamProxyService : Service(), KoinComponent {
         private const val CHANNEL_ID = "foldershare_stream_proxy_service"
         private const val NOTIFICATION_ID = 1002
         private const val WAKE_LOCK_TAG = "FolderShare:StreamProxyWakeLock"
+        private val IDLE_SHUTDOWN_TIMEOUT = 30.minutes
+        private val WAKELOCK_RELEASE_GRACE_PERIOD = 30.seconds
+        private const val WAKELOCK_TIMEOUT_MS = 30 * 60 * 1000L
+        private val WAKELOCK_RENEW_INTERVAL = 20.minutes
     }
 }
