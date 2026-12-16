@@ -83,7 +83,6 @@ class SettingsViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals("Living Room TV", state.deviceName)
-        assertEquals(9090, state.serverPort)
         assertTrue(state.isAuthRequired)
         assertFalse(state.isHttpsEnabled)
     }
@@ -174,5 +173,102 @@ class SettingsViewModelTest {
         assertFalse(viewModel.uiState.value.showHttpsWarningDialog)
         assertFalse(viewModel.uiState.value.isHttpsEnabled)
         assertFalse(dao.getServerConfig()?.isHttpsEnabled == true)
+    }
+
+    @Test
+    fun deviceNameDialog_openDismissAndSave_updatesDialogState() = runTest(testDispatcher) {
+        val dao = FakeMutableServerConfigDao()
+        val viewModel = SettingsViewModel(dao)
+        backgroundScope.launch { viewModel.uiState.collect() }
+
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.showDeviceNameDialog)
+
+        viewModel.openDeviceNameDialog()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showDeviceNameDialog)
+
+        viewModel.dismissDeviceNameDialog()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.showDeviceNameDialog)
+
+        viewModel.openDeviceNameDialog()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showDeviceNameDialog)
+
+        viewModel.updateDeviceName("  Bedroom Shield  ")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showDeviceNameDialog)
+        assertEquals("Bedroom Shield", viewModel.uiState.value.deviceName)
+        assertEquals("Bedroom Shield", dao.getServerConfig()?.deviceName)
+    }
+
+    @Test
+    fun authToggle_showsCredentialsDialogOnEnable_andDisablesDirectly() = runTest(testDispatcher) {
+        val dao = FakeMutableServerConfigDao()
+        val viewModel = SettingsViewModel(dao)
+        backgroundScope.launch { viewModel.uiState.collect() }
+
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isAuthRequired)
+
+        // Request enable -> opens credentials dialog without enabling auth yet
+        viewModel.onAuthToggleRequested(true)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showAuthCredentialsDialog)
+        assertTrue(viewModel.uiState.value.isEnablingAuth)
+        assertFalse(viewModel.uiState.value.isAuthRequired)
+
+        // Dismiss -> auth remains disabled
+        viewModel.dismissCredentialsDialog()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.showAuthCredentialsDialog)
+        assertFalse(viewModel.uiState.value.isEnablingAuth)
+        assertFalse(viewModel.uiState.value.isAuthRequired)
+
+        // Request enable again and save -> enables auth, saves credentials, closes dialog
+        viewModel.onAuthToggleRequested(true)
+        advanceUntilIdle()
+        viewModel.saveAuthCredentials(" hostUser ", "pass456")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showAuthCredentialsDialog)
+        assertFalse(viewModel.uiState.value.isEnablingAuth)
+        assertTrue(viewModel.uiState.value.isAuthRequired)
+        assertEquals("hostUser", viewModel.uiState.value.username)
+        assertEquals("pass456", viewModel.uiState.value.password)
+        assertTrue(dao.getServerConfig()?.isAuthRequired == true)
+
+        // Request disable -> disables directly without dialog
+        viewModel.onAuthToggleRequested(false)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.showAuthCredentialsDialog)
+        assertFalse(viewModel.uiState.value.isAuthRequired)
+        assertFalse(dao.getServerConfig()?.isAuthRequired == true)
+    }
+
+    @Test
+    fun openCredentialsDialog_whenAuthEnabled_updatesCredentialsWithoutEnablingFlag() = runTest(testDispatcher) {
+        val dao = FakeMutableServerConfigDao(
+            ServerConfigEntity(isAuthRequired = true, username = "oldUser", password = "oldPass")
+        )
+        val viewModel = SettingsViewModel(dao)
+        backgroundScope.launch { viewModel.uiState.collect() }
+
+        advanceUntilIdle()
+
+        viewModel.openCredentialsDialog()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showAuthCredentialsDialog)
+        assertFalse(viewModel.uiState.value.isEnablingAuth)
+
+        viewModel.saveAuthCredentials(" newUser ", "newPass")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showAuthCredentialsDialog)
+        assertTrue(viewModel.uiState.value.isAuthRequired)
+        assertEquals("newUser", viewModel.uiState.value.username)
+        assertEquals("newPass", viewModel.uiState.value.password)
     }
 }

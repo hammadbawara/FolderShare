@@ -7,48 +7,57 @@ import com.hz_apps.foldershare.data.database.ServerConfigDao
 import com.hz_apps.foldershare.data.database.ServerConfigEntity
 import com.hz_apps.foldershare.getPlatform
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val isLoaded: Boolean = false,
     val deviceName: String = "",
     val defaultDeviceName: String = getPlatform().name,
-    val serverPort: Int = ServerConstants.DEFAULT_PORT,
     val isAuthRequired: Boolean = false,
     val username: String = ServerConstants.DEFAULT_USERNAME,
     val password: String = ServerConstants.DEFAULT_PASSWORD,
     val isHttpsEnabled: Boolean = false,
     val showHttpsWarningDialog: Boolean = false,
+    val showDeviceNameDialog: Boolean = false,
+    val showAuthCredentialsDialog: Boolean = false,
+    val isEnablingAuth: Boolean = false,
     val autoStartOnBoot: Boolean = false,
     val version: String = "1.0.0"
+)
+
+private data class SettingsDialogState(
+    val showHttpsWarningDialog: Boolean = false,
+    val showDeviceNameDialog: Boolean = false,
+    val showAuthCredentialsDialog: Boolean = false,
+    val isEnablingAuth: Boolean = false
 )
 
 class SettingsViewModel(
     private val serverConfigDao: ServerConfigDao
 ) : ViewModel() {
-    private val _showHttpsWarningDialog = MutableStateFlow(false)
+    private val _dialogState = MutableStateFlow(SettingsDialogState())
 
     val uiState: StateFlow<SettingsUiState> = combine(
         serverConfigDao.getServerConfigFlow(),
-        _showHttpsWarningDialog
-    ) { config, showDialog ->
+        _dialogState
+    ) { config, dialogs ->
         val effective = config ?: ServerConfigEntity()
         SettingsUiState(
             isLoaded = config != null,
             deviceName = effective.deviceName,
-            serverPort = effective.port,
             isAuthRequired = effective.isAuthRequired,
             username = effective.username,
             password = effective.password,
             isHttpsEnabled = effective.isHttpsEnabled,
-            showHttpsWarningDialog = showDialog
+            showHttpsWarningDialog = dialogs.showHttpsWarningDialog,
+            showDeviceNameDialog = dialogs.showDeviceNameDialog,
+            showAuthCredentialsDialog = dialogs.showAuthCredentialsDialog,
+            isEnablingAuth = dialogs.isEnablingAuth
         )
     }.stateIn(
         scope = viewModelScope,
@@ -64,10 +73,70 @@ class SettingsViewModel(
         }
     }
 
+    fun openDeviceNameDialog() {
+        _dialogState.update { it.copy(showDeviceNameDialog = true) }
+    }
+
+    fun dismissDeviceNameDialog() {
+        _dialogState.update { it.copy(showDeviceNameDialog = false) }
+    }
+
     fun updateDeviceName(name: String) {
         viewModelScope.launch {
             val current = serverConfigDao.getServerConfig() ?: ServerConfigEntity()
             serverConfigDao.insertOrUpdateServerConfig(current.copy(deviceName = name.trim()))
+            _dialogState.update { it.copy(showDeviceNameDialog = false) }
+        }
+    }
+
+    fun onAuthToggleRequested(enabled: Boolean) {
+        if (enabled) {
+            _dialogState.update {
+                it.copy(
+                    showAuthCredentialsDialog = true,
+                    isEnablingAuth = true
+                )
+            }
+        } else {
+            updateAuthRequired(false)
+        }
+    }
+
+    fun openCredentialsDialog() {
+        _dialogState.update {
+            it.copy(
+                showAuthCredentialsDialog = true,
+                isEnablingAuth = false
+            )
+        }
+    }
+
+    fun dismissCredentialsDialog() {
+        _dialogState.update {
+            it.copy(
+                showAuthCredentialsDialog = false,
+                isEnablingAuth = false
+            )
+        }
+    }
+
+    fun saveAuthCredentials(username: String, password: String) {
+        val enablingAuth = _dialogState.value.isEnablingAuth
+        viewModelScope.launch {
+            val current = serverConfigDao.getServerConfig() ?: ServerConfigEntity()
+            serverConfigDao.insertOrUpdateServerConfig(
+                current.copy(
+                    username = username.trim(),
+                    password = password,
+                    isAuthRequired = if (enablingAuth) true else current.isAuthRequired
+                )
+            )
+            _dialogState.update {
+                it.copy(
+                    showAuthCredentialsDialog = false,
+                    isEnablingAuth = false
+                )
+            }
         }
     }
 
@@ -80,19 +149,19 @@ class SettingsViewModel(
 
     fun onHttpsToggleRequested(enabled: Boolean) {
         if (enabled) {
-            _showHttpsWarningDialog.value = true
+            _dialogState.update { it.copy(showHttpsWarningDialog = true) }
         } else {
             updateHttpsEnabled(false)
         }
     }
 
     fun confirmEnableHttps() {
-        _showHttpsWarningDialog.value = false
+        _dialogState.update { it.copy(showHttpsWarningDialog = false) }
         updateHttpsEnabled(true)
     }
 
     fun dismissHttpsWarningDialog() {
-        _showHttpsWarningDialog.value = false
+        _dialogState.update { it.copy(showHttpsWarningDialog = false) }
     }
 
     private fun updateHttpsEnabled(enabled: Boolean) {
