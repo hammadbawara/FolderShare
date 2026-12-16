@@ -14,5 +14,6 @@ data class FileDragOutCallbacks(
 expect fun Modifier.fileDragSource(
     file: RemoteFile,
     enabled: Boolean,
-    callbacks: FileDragOutCallbacks
+    callbacks: FileDragOutCallbacks,
+    onDragStart: () -> Unit = {}
 ): Modifier

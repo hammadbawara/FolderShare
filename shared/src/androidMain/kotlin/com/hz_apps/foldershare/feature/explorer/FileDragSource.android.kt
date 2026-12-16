@@ -74,17 +74,20 @@ internal object RemoteDragFileRegistry {
 actual fun Modifier.fileDragSource(
     file: RemoteFile,
     enabled: Boolean,
-    callbacks: FileDragOutCallbacks
+    callbacks: FileDragOutCallbacks,
+    onDragStart: () -> Unit
 ): Modifier {
     if (!enabled || file.isDirectory) return this
 
     val context = LocalContext.current
     val currentFile by rememberUpdatedState(file)
     val currentCallbacks by rememberUpdatedState(callbacks)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
     val packageName = context.packageName
 
     return this.dragAndDropSource(
         transferData = { _ ->
+            currentOnDragStart()
             val targetFile = currentFile
             val activeCallbacks = currentCallbacks
             val mimeType = PathUtils.getMimeType(targetFile.extension)

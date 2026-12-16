@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,11 +25,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.hz_apps.foldershare.core.explorer.model.FileSortOption
-import com.hz_apps.foldershare.core.explorer.model.SortDirection
-import com.hz_apps.foldershare.core.explorer.model.SortField
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -44,6 +42,7 @@ fun ExplorerStatusBar(
     unfilteredCount: Int,
     sortOption: FileSortOption,
     modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 16.dp,
     onRenderFolderMenu: (@Composable (expanded: Boolean, onDismiss: () -> Unit, offset: DpOffset) -> Unit)? = null
 ) {
     val density = LocalDensity.current
@@ -57,14 +56,6 @@ fun ExplorerStatusBar(
             buildItemSummary(folderCount, fileCount, totalFileBytes)
         }
     }
-
-    val sortFieldLabel = when (sortOption.field) {
-        SortField.NAME -> "Name"
-        SortField.SIZE -> "Size"
-        SortField.DATE -> "Modified"
-        SortField.TYPE -> "Type"
-    }
-    val sortArrow = if (sortOption.direction == SortDirection.ASCENDING) "↑" else "↓"
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -103,10 +94,9 @@ fun ExplorerStatusBar(
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
-                            .widthIn(max = 1200.dp)
                             .fillMaxWidth()
                             .align(Alignment.Center)
-                            .padding(horizontal = 16.dp, vertical = 7.dp),
+                            .padding(horizontal = horizontalPadding, vertical = 7.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -119,25 +109,14 @@ fun ExplorerStatusBar(
                             modifier = Modifier.weight(1f, fill = false)
                         )
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        if (sortOption.showHiddenFiles) {
                             Text(
-                                text = "Sort: $sortFieldLabel $sortArrow",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Hidden: On",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = MaterialTheme.colorScheme.primary
                             )
-
-                            if (sortOption.showHiddenFiles) {
-                                Text(
-                                    text = "• Hidden: On",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Medium
-                                    ),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
                         }
                     }
                 }

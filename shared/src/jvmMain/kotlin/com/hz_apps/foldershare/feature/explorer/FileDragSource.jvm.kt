@@ -115,15 +115,18 @@ internal class RemoteFileTransferable(
 actual fun Modifier.fileDragSource(
     file: RemoteFile,
     enabled: Boolean,
-    callbacks: FileDragOutCallbacks
+    callbacks: FileDragOutCallbacks,
+    onDragStart: () -> Unit
 ): Modifier {
     if (!enabled || file.isDirectory) return this
 
     val currentFile by rememberUpdatedState(file)
     val currentCallbacks by rememberUpdatedState(callbacks)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
 
     return this.dragAndDropSource(
         transferData = { _ ->
+            currentOnDragStart()
             val targetFile = currentFile
             val activeCallbacks = currentCallbacks
             InternalDragOutTracker.onDragStarted()

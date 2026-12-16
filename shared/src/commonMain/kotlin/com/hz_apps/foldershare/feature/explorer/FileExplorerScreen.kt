@@ -28,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
@@ -214,6 +213,7 @@ fun FileExplorerScreen(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWideLayout = maxWidth >= 640.dp
+        val horizontalGutter = if (isWideLayout) 28.dp else 16.dp
 
         Scaffold(
             topBar = {
@@ -388,13 +388,6 @@ fun FileExplorerScreen(
                                     contentDescription = if (isCompactSearchVisible) "Close Filter" else "Filter Files"
                                 )
                             }
-
-                            IconButton(onClick = { viewModel.showSortDialog() }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = "Sort Options"
-                                )
-                            }
                         }
 
                         Box {
@@ -516,27 +509,23 @@ fun FileExplorerScreen(
             }
 
             // Breadcrumbs Path Bar (aligned with content container)
-            Box(modifier = Modifier.fillMaxWidth()) {
-                BreadcrumbsBar(
-                    pathSegments = uiState.pathSegments,
-                    onSegmentClick = { segment ->
-                        if (onNavigateToFolder != null) {
-                            onNavigateToFolder(segment.fullPath)
-                        } else {
-                            viewModel.loadDirectory(segment.fullPath)
-                        }
-                    },
-                    onRenderFolderMenu = renderFolderMenu,
-                    modifier = Modifier
-                        .widthIn(max = 1200.dp)
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter)
-                )
-            }
+            BreadcrumbsBar(
+                pathSegments = uiState.pathSegments,
+                onSegmentClick = { segment ->
+                    if (onNavigateToFolder != null) {
+                        onNavigateToFolder(segment.fullPath)
+                    } else {
+                        viewModel.loadDirectory(segment.fullPath)
+                    }
+                },
+                horizontalPadding = horizontalGutter,
+                onRenderFolderMenu = renderFolderMenu,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            // Main Content Area with Desktop Max Width limit
+            // Main Content Area
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -570,10 +559,7 @@ fun FileExplorerScreen(
                     }
             ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .widthIn(max = 1200.dp)
-                        .align(Alignment.TopCenter)
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     when {
                         uiState.isLoading -> {
@@ -763,6 +749,7 @@ fun FileExplorerScreen(
                     isFiltered = uiState.isFiltered,
                     unfilteredCount = uiState.visibleUnfilteredCount,
                     sortOption = uiState.sortOption,
+                    horizontalPadding = horizontalGutter,
                     onRenderFolderMenu = renderFolderMenu
                 )
             }

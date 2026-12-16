@@ -2,6 +2,9 @@ package com.hz_apps.foldershare.feature.explorer.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -36,6 +39,7 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.hz_apps.foldershare.feature.explorer.PathSegment
@@ -47,6 +51,7 @@ fun BreadcrumbsBar(
     pathSegments: List<PathSegment>,
     onSegmentClick: (PathSegment) -> Unit,
     modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 16.dp,
     onRenderFolderMenu: (@Composable (expanded: Boolean, onDismiss: () -> Unit, offset: DpOffset) -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
@@ -90,28 +95,39 @@ fun BreadcrumbsBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = horizontalPadding, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             pathSegments.forEachIndexed { index, segment ->
                 val isFirst = index == 0
                 val isLast = index == pathSegments.lastIndex
-                val contentColor = if (isLast) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
+                val segmentInteractionSource = remember(segment.fullPath) { MutableInteractionSource() }
+                val isSegmentHovered by segmentInteractionSource.collectIsHoveredAsState()
+                val contentColor = when {
+                    isLast -> MaterialTheme.colorScheme.onSurface
+                    isSegmentHovered -> MaterialTheme.colorScheme.onSurface
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                val containerColor = if (isSegmentHovered) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
                 } else {
-                    MaterialTheme.colorScheme.primary
+                    Color.Transparent
                 }
 
                 Box {
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = if (isLast) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        color = containerColor,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
+                            .hoverable(segmentInteractionSource)
                             .then(
                                 if (isLast && onRenderFolderMenu != null) {
                                     Modifier
-                                        .clickable { showActiveSegmentMenu = true }
+                                        .clickable(
+                                            interactionSource = segmentInteractionSource,
+                                            indication = null
+                                        ) { showActiveSegmentMenu = true }
                                         .pointerInput(Unit) {
                                             awaitPointerEventScope {
                                                 while (true) {
@@ -127,7 +143,11 @@ fun BreadcrumbsBar(
                                             }
                                         }
                                 } else {
-                                    Modifier.clickable(enabled = !isLast) { onSegmentClick(segment) }
+                                    Modifier.clickable(
+                                        enabled = !isLast,
+                                        interactionSource = segmentInteractionSource,
+                                        indication = null
+                                    ) { onSegmentClick(segment) }
                                 }
                             )
                     ) {
@@ -149,7 +169,7 @@ fun BreadcrumbsBar(
                             Text(
                                 text = segment.name,
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium
+                                    fontWeight = if (isLast) FontWeight.SemiBold else FontWeight.Medium
                                 ),
                                 color = contentColor
                             )
@@ -159,7 +179,7 @@ fun BreadcrumbsBar(
                                 Icon(
                                     imageVector = Icons.Default.ArrowDropDown,
                                     contentDescription = "Folder actions",
-                                    tint = contentColor,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -179,7 +199,7 @@ fun BreadcrumbsBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.NavigateNext,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                         modifier = Modifier.size(16.dp)
                     )
                 }

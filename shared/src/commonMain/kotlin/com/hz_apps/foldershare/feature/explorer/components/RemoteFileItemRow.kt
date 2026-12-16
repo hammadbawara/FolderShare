@@ -145,7 +145,13 @@ fun RemoteFileItemRow(
         Modifier.fileDragSource(
             file = file,
             enabled = true,
-            callbacks = dragOutCallbacks
+            callbacks = dragOutCallbacks,
+            onDragStart = {
+                try {
+                    focusRequester.requestFocus()
+                } catch (_: Exception) {
+                }
+            }
         )
     } else {
         Modifier
@@ -158,7 +164,7 @@ fun RemoteFileItemRow(
             border = focusBorder,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 2.dp)
+                .padding(horizontal = if (isWideLayout) 28.dp else 16.dp, vertical = 2.dp)
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 Row(
