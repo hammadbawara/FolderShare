@@ -906,18 +906,12 @@ class FileExplorerViewModelTest {
         advanceUntilIdle()
 
         // Hidden file excluded by default
-        assertEquals(3, viewModel.uiState.value.visibleUnfilteredCount)
-        assertEquals(1, viewModel.uiState.value.folderCount)
-        assertEquals(2, viewModel.uiState.value.fileCount)
-        assertEquals(3072L, viewModel.uiState.value.totalFileBytes)
+        assertEquals(3, viewModel.uiState.value.files.size)
 
         // Filter case-insensitively
         viewModel.updateSearchQuery("REPORT")
         assertEquals(listOf(testFile), viewModel.uiState.value.files)
         assertEquals(true, viewModel.uiState.value.isFiltered)
-        assertEquals(0, viewModel.uiState.value.folderCount)
-        assertEquals(1, viewModel.uiState.value.fileCount)
-        assertEquals(3, viewModel.uiState.value.visibleUnfilteredCount)
 
         // Clear search restores all visible items
         viewModel.clearSearchQuery()
@@ -1026,7 +1020,7 @@ class FileExplorerViewModelTest {
     }
 
     @Test
-    fun testItemSizeAndStatusBarPreferencesPersist() = runTest(testDispatcher) {
+    fun testExplorerViewAndSortPreferencesPersist() = runTest(testDispatcher) {
         val repo = FakeRemoteFileRepository()
         val platformHandler = RecordingPlatformFileHandler()
         val resolver = TestDeviceResolver()
@@ -1036,7 +1030,11 @@ class FileExplorerViewModelTest {
         val prefFlow = MutableStateFlow<com.hz_apps.foldershare.data.database.ClientPreferenceEntity?>(
             com.hz_apps.foldershare.data.database.ClientPreferenceEntity(
                 explorerItemSize = "SMALL",
-                showExplorerStatusBar = true
+                explorerViewMode = "DETAILED",
+                explorerSortField = "SIZE",
+                explorerSortDirection = "DESCENDING",
+                explorerDirectoriesFirst = false,
+                explorerShowHiddenFiles = true
             )
         )
         val fakeClientPreferenceDao = object : com.hz_apps.foldershare.data.database.ClientPreferenceDao {
@@ -1056,7 +1054,8 @@ class FileExplorerViewModelTest {
             fileTransferManager = transferManager
         )
         assertEquals(com.hz_apps.foldershare.core.explorer.model.FileItemSize.MEDIUM, defaultViewModel.uiState.value.fileItemSize)
-        assertEquals(false, defaultViewModel.uiState.value.showStatusBar)
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.FileViewMode.COMPACT, defaultViewModel.uiState.value.fileViewMode)
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.FileSortOption(), defaultViewModel.uiState.value.sortOption)
 
         val viewModel = FileExplorerViewModel(
             repository = repo,
@@ -1069,22 +1068,38 @@ class FileExplorerViewModelTest {
 
         // Restored from DAO
         assertEquals(com.hz_apps.foldershare.core.explorer.model.FileItemSize.SMALL, viewModel.uiState.value.fileItemSize)
-        assertEquals(true, viewModel.uiState.value.showStatusBar)
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.FileViewMode.DETAILED, viewModel.uiState.value.fileViewMode)
+        assertEquals(
+            com.hz_apps.foldershare.core.explorer.model.FileSortOption(
+                field = com.hz_apps.foldershare.core.explorer.model.SortField.SIZE,
+                direction = com.hz_apps.foldershare.core.explorer.model.SortDirection.DESCENDING,
+                directoriesFirst = false,
+                showHiddenFiles = true
+            ),
+            viewModel.uiState.value.sortOption
+        )
 
         // Updated and persisted
         viewModel.updateFileItemSize(com.hz_apps.foldershare.core.explorer.model.FileItemSize.LARGE)
-        viewModel.toggleShowStatusBar()
+        viewModel.updateFileViewMode(com.hz_apps.foldershare.core.explorer.model.FileViewMode.COMPACT)
+        viewModel.toggleShowHiddenFiles()
         advanceUntilIdle()
 
         assertEquals(com.hz_apps.foldershare.core.explorer.model.FileItemSize.LARGE, viewModel.uiState.value.fileItemSize)
-        assertEquals(false, viewModel.uiState.value.showStatusBar)
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.FileViewMode.COMPACT, viewModel.uiState.value.fileViewMode)
+        assertEquals(false, viewModel.uiState.value.sortOption.showHiddenFiles)
         assertEquals("LARGE", fakeClientPreferenceDao.getClientPreference()?.explorerItemSize)
-        assertEquals(false, fakeClientPreferenceDao.getClientPreference()?.showExplorerStatusBar)
+        assertEquals("COMPACT", fakeClientPreferenceDao.getClientPreference()?.explorerViewMode)
+        assertEquals("SIZE", fakeClientPreferenceDao.getClientPreference()?.explorerSortField)
+        assertEquals("DESCENDING", fakeClientPreferenceDao.getClientPreference()?.explorerSortDirection)
+        assertEquals(false, fakeClientPreferenceDao.getClientPreference()?.explorerDirectoriesFirst)
+        assertEquals(false, fakeClientPreferenceDao.getClientPreference()?.explorerShowHiddenFiles)
 
         // Preserved across setTargetDevice
         viewModel.setTargetDevice(testDevice)
         advanceUntilIdle()
         assertEquals(com.hz_apps.foldershare.core.explorer.model.FileItemSize.LARGE, viewModel.uiState.value.fileItemSize)
-        assertEquals(false, viewModel.uiState.value.showStatusBar)
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.FileViewMode.COMPACT, viewModel.uiState.value.fileViewMode)
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.SortField.SIZE, viewModel.uiState.value.sortOption.field)
     }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.hz_apps.foldershare.core.discovery.DeviceResolver
 import com.hz_apps.foldershare.core.explorer.model.FileItemSize
 import com.hz_apps.foldershare.core.explorer.model.FileSortOption
+import com.hz_apps.foldershare.core.explorer.model.FileViewMode
 import com.hz_apps.foldershare.core.explorer.model.LocalFileSource
 import com.hz_apps.foldershare.core.explorer.model.RemoteFile
 import com.hz_apps.foldershare.core.explorer.model.RemoteTargetDevice
@@ -50,7 +51,6 @@ data class FileExplorerUiState(
     val isUserMessageError: Boolean = false,
     val sortOption: FileSortOption = FileSortOption(),
     val selectedFileForProperties: RemoteFile? = null,
-    val propertiesDownloadUrl: String? = null,
     val selectedFileForRename: RemoteFile? = null,
     val selectedFileForDelete: RemoteFile? = null,
     val selectedFileForOpenOptions: RemoteFile? = null,
@@ -60,14 +60,10 @@ data class FileExplorerUiState(
     val isTransferShowMoreExpanded: Boolean = false,
     val searchQuery: String = "",
     val fileItemSize: FileItemSize = FileItemSize.MEDIUM,
-    val showStatusBar: Boolean = false
+    val fileViewMode: FileViewMode = FileViewMode.COMPACT
 ) {
     val saveProgress: FileTransferProgress? get() = transferProgress
-    val folderCount: Int get() = files.count { it.isDirectory }
-    val fileCount: Int get() = files.count { !it.isDirectory }
-    val totalFileBytes: Long get() = files.asSequence().filter { !it.isDirectory }.sumOf { it.size.coerceAtLeast(0L) }
     val isFiltered: Boolean get() = searchQuery.isNotBlank()
-    val visibleUnfilteredCount: Int get() = if (sortOption.showHiddenFiles) rawFiles.size else rawFiles.count { !it.name.startsWith(".") }
 }
 
 class FileExplorerViewModel(
@@ -94,11 +90,19 @@ class FileExplorerViewModel(
         viewModelScope.launch {
             clientPreferenceDao?.getClientPreferenceFlow()?.collect { pref ->
                 if (pref != null) {
-                    _uiState.update {
-                        it.copy(
+                    val restoredSortOption = FileSortOption(
+                        field = SortField.fromStorageValue(pref.explorerSortField),
+                        direction = SortDirection.fromStorageValue(pref.explorerSortDirection),
+                        directoriesFirst = pref.explorerDirectoriesFirst,
+                        showHiddenFiles = pref.explorerShowHiddenFiles
+                    )
+                    _uiState.update { state ->
+                        state.copy(
                             isTransferShowMoreExpanded = pref.isTransferShowMoreExpanded,
                             fileItemSize = FileItemSize.fromStorageValue(pref.explorerItemSize),
-                            showStatusBar = pref.showExplorerStatusBar
+                            fileViewMode = FileViewMode.fromStorageValue(pref.explorerViewMode),
+                            sortOption = restoredSortOption,
+                            files = filterAndSortFiles(state.rawFiles, restoredSortOption, state.searchQuery)
                         )
                     }
                 }
@@ -116,7 +120,8 @@ class FileExplorerViewModel(
                 pathSegments = PathUtils.buildPathSegments(initialPath),
                 isTransferShowMoreExpanded = prev.isTransferShowMoreExpanded,
                 fileItemSize = prev.fileItemSize,
-                showStatusBar = prev.showStatusBar
+                fileViewMode = prev.fileViewMode,
+                sortOption = prev.sortOption
             )
         }
 
@@ -661,12 +666,9 @@ class FileExplorerViewModel(
     fun dismissDeleteDialog() { _uiState.update { it.copy(selectedFileForDelete = null) } }
 
     fun showPropertiesDialog(file: RemoteFile) {
-        viewModelScope.launch {
-            val url = getDownloadUrl(file)
-            _uiState.update { it.copy(selectedFileForProperties = file, propertiesDownloadUrl = url) }
-        }
+        _uiState.update { it.copy(selectedFileForProperties = file) }
     }
-    fun dismissPropertiesDialog() { _uiState.update { it.copy(selectedFileForProperties = null, propertiesDownloadUrl = null) } }
+    fun dismissPropertiesDialog() { _uiState.update { it.copy(selectedFileForProperties = null) } }
 
     fun updateSortOption(sortOption: FileSortOption) {
         _uiState.update { state ->
@@ -674,6 +676,17 @@ class FileExplorerViewModel(
                 sortOption = sortOption,
                 files = filterAndSortFiles(state.rawFiles, sortOption, state.searchQuery),
                 showSortDialog = false
+            )
+        }
+        viewModelScope.launch {
+            val current = clientPreferenceDao?.getClientPreference() ?: ClientPreferenceEntity()
+            clientPreferenceDao?.insertOrUpdateClientPreference(
+                current.copy(
+                    explorerSortField = sortOption.field.name,
+                    explorerSortDirection = sortOption.direction.name,
+                    explorerDirectoriesFirst = sortOption.directoriesFirst,
+                    explorerShowHiddenFiles = sortOption.showHiddenFiles
+                )
             )
         }
     }
@@ -732,13 +745,12 @@ class FileExplorerViewModel(
         }
     }
 
-    fun toggleShowStatusBar() {
-        val nextValue = !_uiState.value.showStatusBar
-        _uiState.update { it.copy(showStatusBar = nextValue) }
+    fun updateFileViewMode(viewMode: FileViewMode) {
+        _uiState.update { it.copy(fileViewMode = viewMode) }
         viewModelScope.launch {
             val current = clientPreferenceDao?.getClientPreference() ?: ClientPreferenceEntity()
             clientPreferenceDao?.insertOrUpdateClientPreference(
-                current.copy(showExplorerStatusBar = nextValue)
+                current.copy(explorerViewMode = viewMode.name)
             )
         }
     }

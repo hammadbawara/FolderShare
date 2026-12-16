@@ -4,12 +4,24 @@ enum class SortField {
     NAME,
     SIZE,
     DATE,
-    TYPE
+    TYPE;
+
+    companion object {
+        fun fromStorageValue(value: String?): SortField {
+            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: NAME
+        }
+    }
 }
 
 enum class SortDirection {
     ASCENDING,
-    DESCENDING
+    DESCENDING;
+
+    companion object {
+        fun fromStorageValue(value: String?): SortDirection {
+            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: ASCENDING
+        }
+    }
 }
 
 data class FileSortOption(

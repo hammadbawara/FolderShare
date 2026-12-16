@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
         DeviceCredentialEntity::class,
         ClientPreferenceEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -59,13 +59,47 @@ private val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
+private val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `client_preference_new` (
+                `id` INTEGER NOT NULL,
+                `isTransferShowMoreExpanded` INTEGER NOT NULL,
+                `hasCompletedOnboarding` INTEGER NOT NULL,
+                `explorerItemSize` TEXT NOT NULL,
+                `explorerViewMode` TEXT NOT NULL,
+                `explorerSortField` TEXT NOT NULL,
+                `explorerSortDirection` TEXT NOT NULL,
+                `explorerDirectoriesFirst` INTEGER NOT NULL,
+                `explorerShowHiddenFiles` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+        connection.execSQL(
+            """
+            INSERT INTO `client_preference_new` (
+                `id`, `isTransferShowMoreExpanded`, `hasCompletedOnboarding`, `explorerItemSize`,
+                `explorerViewMode`, `explorerSortField`, `explorerSortDirection`, `explorerDirectoriesFirst`, `explorerShowHiddenFiles`
+            )
+            SELECT `id`, `isTransferShowMoreExpanded`, `hasCompletedOnboarding`, `explorerItemSize`,
+                'COMPACT', 'NAME', 'ASCENDING', 1, 0
+            FROM `client_preference`
+            """.trimIndent()
+        )
+        connection.execSQL("DROP TABLE `client_preference`")
+        connection.execSQL("ALTER TABLE `client_preference_new` RENAME TO `client_preference`")
+    }
+}
+
 fun getRoomDatabase(
     builder: RoomDatabase.Builder<AppDatabase>
 ): AppDatabase {
     return builder
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
-        .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+        .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
         .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 }

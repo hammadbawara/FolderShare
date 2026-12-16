@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.hz_apps.foldershare.core.explorer.model.FileItemSize
 import com.hz_apps.foldershare.core.explorer.model.FileSortOption
+import com.hz_apps.foldershare.core.explorer.model.FileViewMode
 import com.hz_apps.foldershare.ui.components.CascadingDropdownMenu
 
 @Composable
@@ -23,8 +24,8 @@ fun BackgroundContextMenu(
     isCreateEnabled: Boolean = true,
     fileItemSize: FileItemSize = FileItemSize.MEDIUM,
     onUpdateFileItemSize: (FileItemSize) -> Unit = {},
-    showStatusBar: Boolean = false,
-    onToggleShowStatusBar: () -> Unit = {},
+    fileViewMode: FileViewMode = FileViewMode.COMPACT,
+    onUpdateFileViewMode: (FileViewMode) -> Unit = {},
     offset: DpOffset = DpOffset(0.dp, 0.dp)
 ) {
     CascadingDropdownMenu(
@@ -45,8 +46,8 @@ fun BackgroundContextMenu(
             isCreateEnabled = isCreateEnabled,
             fileItemSize = fileItemSize,
             onUpdateFileItemSize = onUpdateFileItemSize,
-            showStatusBar = showStatusBar,
-            onToggleShowStatusBar = onToggleShowStatusBar
+            fileViewMode = fileViewMode,
+            onUpdateFileViewMode = onUpdateFileViewMode
         )
     }
 }

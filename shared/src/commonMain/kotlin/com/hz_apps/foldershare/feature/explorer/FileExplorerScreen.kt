@@ -92,6 +92,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hz_apps.foldershare.core.explorer.model.FileOpenOption
+import com.hz_apps.foldershare.core.explorer.model.FileViewMode
 import com.hz_apps.foldershare.core.transfer.IncomingShareSession
 import com.hz_apps.foldershare.feature.explorer.components.BackgroundContextMenu
 import com.hz_apps.foldershare.feature.explorer.components.BreadcrumbsBar
@@ -102,7 +103,6 @@ import com.hz_apps.foldershare.feature.explorer.components.ExplorerColumnHeader
 import com.hz_apps.foldershare.feature.explorer.components.ExplorerDropOverlay
 import com.hz_apps.foldershare.feature.explorer.components.ExplorerMenuContent
 import com.hz_apps.foldershare.feature.explorer.components.ExplorerSpeedDialFab
-import com.hz_apps.foldershare.feature.explorer.components.ExplorerStatusBar
 import com.hz_apps.foldershare.feature.explorer.components.FilePropertiesDialog
 import com.hz_apps.foldershare.feature.explorer.components.FileTransferProgressDialog
 import com.hz_apps.foldershare.feature.explorer.components.OpenFileOptionsDialog
@@ -190,8 +190,8 @@ fun FileExplorerScreen(
             isCreateEnabled = isCreateEnabled,
             fileItemSize = uiState.fileItemSize,
             onUpdateFileItemSize = { size -> viewModel.updateFileItemSize(size) },
-            showStatusBar = uiState.showStatusBar,
-            onToggleShowStatusBar = { viewModel.toggleShowStatusBar() },
+            fileViewMode = uiState.fileViewMode,
+            onUpdateFileViewMode = { mode -> viewModel.updateFileViewMode(mode) },
             offset = offset
         )
     }
@@ -454,8 +454,8 @@ fun FileExplorerScreen(
                                     isCreateEnabled = isCreateEnabled,
                                     fileItemSize = uiState.fileItemSize,
                                     onUpdateFileItemSize = { size -> viewModel.updateFileItemSize(size) },
-                                    showStatusBar = uiState.showStatusBar,
-                                    onToggleShowStatusBar = { viewModel.toggleShowStatusBar() }
+                                    fileViewMode = uiState.fileViewMode,
+                                    onUpdateFileViewMode = { mode -> viewModel.updateFileViewMode(mode) }
                                 )
                             }
                         }
@@ -732,7 +732,7 @@ fun FileExplorerScreen(
 
                         else -> {
                             Column(modifier = Modifier.fillMaxSize()) {
-                                if (isWideLayout) {
+                                if (isWideLayout && uiState.fileViewMode == FileViewMode.DETAILED) {
                                     ExplorerColumnHeader(
                                         sortOption = uiState.sortOption,
                                         onToggleSort = { field -> viewModel.toggleSortByField(field) },
@@ -758,6 +758,7 @@ fun FileExplorerScreen(
                                             focusRequester = itemFocusRequester,
                                             isWideLayout = isWideLayout,
                                             itemSize = uiState.fileItemSize,
+                                            viewMode = uiState.fileViewMode,
                                             onFocused = {
                                                 retainedFocusState.onItemFocused(file.path)
                                                 viewModel.setFocusedPath(file.path)
@@ -776,7 +777,6 @@ fun FileExplorerScreen(
                                                 }
                                             },
                                             onSaveToDevice = { viewModel.saveToDevice(file) },
-                                            onShare = { viewModel.shareFile(file) },
                                             onRename = { viewModel.showRenameDialog(file) },
                                             onDelete = { viewModel.showDeleteDialog(file) },
                                             onProperties = { viewModel.showPropertiesDialog(file) },
@@ -816,19 +816,6 @@ fun FileExplorerScreen(
                     visible = isDraggingOver,
                     isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
                     targetFolderName = uiState.pathSegments.lastOrNull()?.name ?: "current folder"
-                )
-            }
-
-            if (uiState.showStatusBar && !uiState.isLoading && uiState.errorMessage == null) {
-                ExplorerStatusBar(
-                    folderCount = uiState.folderCount,
-                    fileCount = uiState.fileCount,
-                    totalFileBytes = uiState.totalFileBytes,
-                    isFiltered = uiState.isFiltered,
-                    unfilteredCount = uiState.visibleUnfilteredCount,
-                    sortOption = uiState.sortOption,
-                    horizontalPadding = if (isWideLayout) 24.dp else 20.dp,
-                    onRenderFolderMenu = renderFolderMenu
                 )
             }
         }
@@ -875,9 +862,7 @@ fun FileExplorerScreen(
         uiState.selectedFileForProperties?.let { file ->
             FilePropertiesDialog(
                 file = file,
-                downloadUrl = uiState.propertiesDownloadUrl.orEmpty(),
-                onDismiss = { viewModel.dismissPropertiesDialog() },
-                onCopyLink = { url -> viewModel.copyToClipboard(url) }
+                onDismiss = { viewModel.dismissPropertiesDialog() }
             )
         }
 

@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -65,6 +64,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hz_apps.foldershare.core.explorer.model.FileItemSize
+import com.hz_apps.foldershare.core.explorer.model.FileViewMode
 import com.hz_apps.foldershare.core.explorer.model.RemoteFile
 import com.hz_apps.foldershare.feature.explorer.FileDragOutCallbacks
 import com.hz_apps.foldershare.feature.explorer.fileDragSource
@@ -75,7 +75,6 @@ fun RemoteFileItemRow(
     file: RemoteFile,
     onOpen: () -> Unit,
     onSaveToDevice: () -> Unit,
-    onShare: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onProperties: () -> Unit,
@@ -83,6 +82,7 @@ fun RemoteFileItemRow(
     isWriteAllowed: Boolean = true,
     isWideLayout: Boolean = false,
     itemSize: FileItemSize = FileItemSize.MEDIUM,
+    viewMode: FileViewMode = FileViewMode.COMPACT,
     focusRequester: FocusRequester = remember { FocusRequester() },
     onFocused: (() -> Unit)? = null,
     dragOutCallbacks: FileDragOutCallbacks? = null,
@@ -281,7 +281,18 @@ fun RemoteFileItemRow(
 
                         Spacer(modifier = Modifier.width(iconGap))
 
-                        if (isWideLayout) {
+                        if (viewMode == FileViewMode.COMPACT) {
+                            Text(
+                                text = file.name,
+                                style = titleBaseStyle.copy(
+                                    fontWeight = if (file.isDirectory) FontWeight.SemiBold else FontWeight.Normal
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else if (isWideLayout) {
                             Text(
                                 text = file.name,
                                 style = titleBaseStyle.copy(
@@ -380,7 +391,6 @@ fun RemoteFileItemRow(
                                 onDismiss = { showButtonMenu = false },
                                 onOpen = onOpen,
                                 onSaveToDevice = onSaveToDevice,
-                                onShare = onShare,
                                 onRename = onRename,
                                 onDelete = onDelete,
                                 onProperties = onProperties,
@@ -405,7 +415,6 @@ fun RemoteFileItemRow(
                             onDismiss = { showRowContextMenu = false },
                             onOpen = onOpen,
                             onSaveToDevice = onSaveToDevice,
-                            onShare = onShare,
                             onRename = onRename,
                             onDelete = onDelete,
                             onProperties = onProperties,
@@ -424,7 +433,6 @@ private fun RemoteFileContextMenuItems(
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onSaveToDevice: () -> Unit,
-    onShare: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onProperties: () -> Unit,
@@ -449,15 +457,6 @@ private fun RemoteFileContextMenuItems(
             }
         )
     }
-
-    DropdownMenuItem(
-        text = { Text("Share") },
-        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-        onClick = {
-            onDismiss()
-            onShare()
-        }
-    )
 
     DropdownMenuItem(
         text = { Text("Rename") },

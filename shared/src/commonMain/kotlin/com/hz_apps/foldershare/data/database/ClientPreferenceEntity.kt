@@ -9,5 +9,9 @@ data class ClientPreferenceEntity(
     val isTransferShowMoreExpanded: Boolean = false,
     val hasCompletedOnboarding: Boolean = false,
     val explorerItemSize: String = "MEDIUM",
-    val showExplorerStatusBar: Boolean = false
+    val explorerViewMode: String = "COMPACT",
+    val explorerSortField: String = "NAME",
+    val explorerSortDirection: String = "ASCENDING",
+    val explorerDirectoriesFirst: Boolean = true,
+    val explorerShowHiddenFiles: Boolean = false
 )
