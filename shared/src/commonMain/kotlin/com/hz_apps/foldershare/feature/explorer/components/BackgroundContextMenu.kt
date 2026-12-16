@@ -18,6 +18,8 @@ fun BackgroundContextMenu(
     onCreateFolder: () -> Unit,
     onCreateFile: () -> Unit,
     isWriteAllowed: Boolean = true,
+    isUploadEnabled: Boolean = true,
+    isCreateEnabled: Boolean = true,
     offset: DpOffset = DpOffset(0.dp, 0.dp)
 ) {
     CascadingDropdownMenu(
@@ -33,7 +35,9 @@ fun BackgroundContextMenu(
             onUploadFile = onUploadFile,
             onCreateFolder = onCreateFolder,
             onCreateFile = onCreateFile,
-            isWriteAllowed = isWriteAllowed
+            isWriteAllowed = isWriteAllowed,
+            isUploadEnabled = isUploadEnabled,
+            isCreateEnabled = isCreateEnabled
         )
     }
 }

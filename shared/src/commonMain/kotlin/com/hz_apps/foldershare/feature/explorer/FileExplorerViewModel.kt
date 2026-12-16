@@ -53,9 +53,15 @@ data class FileExplorerUiState(
     val showCreateFolderDialog: Boolean = false,
     val showCreateFileDialog: Boolean = false,
     val showSortDialog: Boolean = false,
-    val isTransferShowMoreExpanded: Boolean = false
+    val isTransferShowMoreExpanded: Boolean = false,
+    val searchQuery: String = ""
 ) {
     val saveProgress: FileTransferProgress? get() = transferProgress
+    val folderCount: Int get() = files.count { it.isDirectory }
+    val fileCount: Int get() = files.count { !it.isDirectory }
+    val totalFileBytes: Long get() = files.asSequence().filter { !it.isDirectory }.sumOf { it.size.coerceAtLeast(0L) }
+    val isFiltered: Boolean get() = searchQuery.isNotBlank()
+    val visibleUnfilteredCount: Int get() = if (sortOption.showHiddenFiles) rawFiles.size else rawFiles.count { !it.name.startsWith(".") }
 }
 
 class FileExplorerViewModel(
@@ -138,6 +144,7 @@ class FileExplorerViewModel(
                 currentPath = normalizedPath,
                 pathSegments = PathUtils.buildPathSegments(normalizedPath),
                 targetFocusPath = resolvedFocus,
+                searchQuery = if (normalizedPath != it.currentPath) "" else it.searchQuery,
                 isLoading = true,
                 errorMessage = null
             ) 
@@ -155,7 +162,7 @@ class FileExplorerViewModel(
                     _uiState.update { state ->
                         state.copy(
                             rawFiles = listingResult.files,
-                            files = sortFiles(listingResult.files, state.sortOption),
+                            files = filterAndSortFiles(listingResult.files, state.sortOption, state.searchQuery),
                             isCurrentFolderWriteAllowed = listingResult.isWriteAllowed,
                             isLoading = false,
                             errorMessage = null
@@ -638,10 +645,39 @@ class FileExplorerViewModel(
         _uiState.update { state ->
             state.copy(
                 sortOption = sortOption,
-                files = sortFiles(state.rawFiles, sortOption),
+                files = filterAndSortFiles(state.rawFiles, sortOption, state.searchQuery),
                 showSortDialog = false
             )
         }
+    }
+
+    fun toggleSortByField(field: SortField) {
+        val current = _uiState.value.sortOption
+        val next = if (current.field == field) {
+            current.copy(
+                direction = if (current.direction == SortDirection.ASCENDING) {
+                    SortDirection.DESCENDING
+                } else {
+                    SortDirection.ASCENDING
+                }
+            )
+        } else {
+            current.copy(field = field, direction = SortDirection.ASCENDING)
+        }
+        updateSortOption(next)
+    }
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { state ->
+            state.copy(
+                searchQuery = query,
+                files = filterAndSortFiles(state.rawFiles, state.sortOption, query)
+            )
+        }
+    }
+
+    fun clearSearchQuery() {
+        updateSearchQuery("")
     }
 
     fun toggleShowHiddenFiles() {
@@ -665,11 +701,22 @@ class FileExplorerViewModel(
 
     // --- Helper Logic ---
 
-    private fun sortFiles(files: List<RemoteFile>, option: FileSortOption): List<RemoteFile> {
-        val filtered = if (option.showHiddenFiles) {
+    private fun filterAndSortFiles(
+        files: List<RemoteFile>,
+        option: FileSortOption,
+        query: String
+    ): List<RemoteFile> {
+        val hiddenFiltered = if (option.showHiddenFiles) {
             files
         } else {
             files.filter { !it.name.startsWith(".") }
+        }
+
+        val trimmedQuery = query.trim()
+        val filtered = if (trimmedQuery.isEmpty()) {
+            hiddenFiltered
+        } else {
+            hiddenFiltered.filter { it.name.contains(trimmedQuery, ignoreCase = true) }
         }
 
         val comparator = Comparator<RemoteFile> { f1, f2 ->

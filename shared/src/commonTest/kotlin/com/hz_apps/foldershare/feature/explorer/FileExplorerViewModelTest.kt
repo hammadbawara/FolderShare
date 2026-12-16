@@ -821,4 +821,109 @@ class FileExplorerViewModelTest {
         assertEquals(true, result.isFailure)
         assertNull(repo.lastDownloadDestinationPath)
     }
+
+    @Test
+    fun testSearchQueryFilteringClearsOnNavigationAndComputesCounts() = runTest(testDispatcher) {
+        val hiddenFile = RemoteFile(".secret", "/.secret", isDirectory = false, size = 500L)
+        val photoFile = RemoteFile("vacation.jpg", "/vacation.jpg", isDirectory = false, size = 2048L)
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = if (path == "/") {
+                        listOf(testFolder, testFile, photoFile, hiddenFile)
+                    } else {
+                        listOf(photoFile)
+                    },
+                    isWriteAllowed = true
+                )
+            )
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice)
+        advanceUntilIdle()
+
+        // Hidden file excluded by default
+        assertEquals(3, viewModel.uiState.value.visibleUnfilteredCount)
+        assertEquals(1, viewModel.uiState.value.folderCount)
+        assertEquals(2, viewModel.uiState.value.fileCount)
+        assertEquals(3072L, viewModel.uiState.value.totalFileBytes)
+
+        // Filter case-insensitively
+        viewModel.updateSearchQuery("REPORT")
+        assertEquals(listOf(testFile), viewModel.uiState.value.files)
+        assertEquals(true, viewModel.uiState.value.isFiltered)
+        assertEquals(0, viewModel.uiState.value.folderCount)
+        assertEquals(1, viewModel.uiState.value.fileCount)
+        assertEquals(3, viewModel.uiState.value.visibleUnfilteredCount)
+
+        // Clear search restores all visible items
+        viewModel.clearSearchQuery()
+        assertEquals(3, viewModel.uiState.value.files.size)
+        assertEquals(false, viewModel.uiState.value.isFiltered)
+
+        // Navigating to a different directory clears active searchQuery
+        viewModel.updateSearchQuery("vac")
+        viewModel.loadDirectory("/Documents")
+        advanceUntilIdle()
+        assertEquals("", viewModel.uiState.value.searchQuery)
+        assertEquals(listOf(photoFile), viewModel.uiState.value.files)
+    }
+
+    @Test
+    fun testToggleSortByFieldFlipsDirectionAndSwitchesField() = runTest(testDispatcher) {
+        val smallFile = RemoteFile("a.txt", "/a.txt", isDirectory = false, size = 100L)
+        val largeFile = RemoteFile("b.txt", "/b.txt", isDirectory = false, size = 5000L)
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = listOf(smallFile, largeFile),
+                    isWriteAllowed = true
+                )
+            )
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice)
+        advanceUntilIdle()
+
+        // Default is NAME ASCENDING -> flip to DESCENDING
+        viewModel.toggleSortByField(com.hz_apps.foldershare.core.explorer.model.SortField.NAME)
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.SortDirection.DESCENDING, viewModel.uiState.value.sortOption.direction)
+        assertEquals(listOf(largeFile, smallFile), viewModel.uiState.value.files)
+
+        // Switch to SIZE -> starts at ASCENDING
+        viewModel.toggleSortByField(com.hz_apps.foldershare.core.explorer.model.SortField.SIZE)
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.SortField.SIZE, viewModel.uiState.value.sortOption.field)
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.SortDirection.ASCENDING, viewModel.uiState.value.sortOption.direction)
+        assertEquals(listOf(smallFile, largeFile), viewModel.uiState.value.files)
+    }
 }

@@ -1,0 +1,197 @@
+package com.hz_apps.foldershare.feature.explorer.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import com.hz_apps.foldershare.core.explorer.model.FileSortOption
+import com.hz_apps.foldershare.core.explorer.model.SortDirection
+import com.hz_apps.foldershare.core.explorer.model.SortField
+
+@Composable
+fun ExplorerColumnHeader(
+    sortOption: FileSortOption,
+    onToggleSort: (SortField) -> Unit,
+    modifier: Modifier = Modifier,
+    onRenderFolderMenu: (@Composable (expanded: Boolean, onDismiss: () -> Unit, offset: DpOffset) -> Unit)? = null
+) {
+    val density = LocalDensity.current
+    var showContextMenu by remember { mutableStateOf(false) }
+    var contextMenuOffset by remember { mutableStateOf(DpOffset.Zero) }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onRenderFolderMenu != null) {
+                    Modifier.pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                                    val change = event.changes.firstOrNull()
+                                    if (change != null && !change.isConsumed) {
+                                        change.consume()
+                                        val xDp = with(density) { change.position.x.toDp() }
+                                        val yDp = with(density) { change.position.y.toDp() }
+                                        contextMenuOffset = DpOffset(xDp, yDp)
+                                        showContextMenu = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Modifier
+                }
+            )
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SortableColumnHeader(
+                    label = "NAME",
+                    isActive = sortOption.field == SortField.NAME,
+                    direction = sortOption.direction,
+                    onClick = { onToggleSort(SortField.NAME) },
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.Start
+                )
+
+                SortableColumnHeader(
+                    label = "MODIFIED",
+                    isActive = sortOption.field == SortField.DATE,
+                    direction = sortOption.direction,
+                    onClick = { onToggleSort(SortField.DATE) },
+                    modifier = Modifier.width(160.dp),
+                    horizontalArrangement = Arrangement.Start
+                )
+
+                SortableColumnHeader(
+                    label = "SIZE",
+                    isActive = sortOption.field == SortField.SIZE,
+                    direction = sortOption.direction,
+                    onClick = { onToggleSort(SortField.SIZE) },
+                    modifier = Modifier.width(96.dp),
+                    horizontalArrangement = Arrangement.End
+                )
+
+                Row(
+                    modifier = Modifier
+                        .width(88.dp)
+                        .padding(end = 10.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "ACTIONS",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+                }
+            }
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
+        }
+
+        if (onRenderFolderMenu != null) {
+            Box(
+                modifier = Modifier
+                    .offset(x = contextMenuOffset.x, y = contextMenuOffset.y)
+                    .size(0.dp)
+            ) {
+                onRenderFolderMenu(
+                    showContextMenu,
+                    { showContextMenu = false },
+                    DpOffset.Zero
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SortableColumnHeader(
+    label: String,
+    isActive: Boolean,
+    direction: SortDirection,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start
+) {
+    val contentColor = if (isActive) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalArrangement = horizontalArrangement,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold
+            ),
+            color = contentColor
+        )
+
+        if (isActive) {
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                imageVector = if (direction == SortDirection.ASCENDING) {
+                    Icons.Default.ArrowUpward
+                } else {
+                    Icons.Default.ArrowDownward
+                },
+                contentDescription = if (direction == SortDirection.ASCENDING) "Ascending" else "Descending",
+                tint = contentColor,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}

@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -61,6 +63,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -82,6 +85,7 @@ fun RemoteFileItemRow(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     isWriteAllowed: Boolean = true,
+    isWideLayout: Boolean = false,
     focusRequester: FocusRequester = remember { FocusRequester() },
     onFocused: (() -> Unit)? = null,
     dragOutCallbacks: FileDragOutCallbacks? = null,
@@ -113,7 +117,7 @@ fun RemoteFileItemRow(
         targetValue = AppFocusDefaults.containerColor(
             isFocused = isRowFocused,
             isHovered = isRowHovered,
-            restingColor = MaterialTheme.colorScheme.surface
+            restingColor = Color.Transparent
         ),
         label = "RemoteFileRowBg"
     )
@@ -198,6 +202,10 @@ fun RemoteFileItemRow(
                                             currentOnOpen()
                                             true
                                         }
+                                        Key.Menu -> {
+                                            showButtonMenu = true
+                                            true
+                                        }
                                         else -> false
                                     }
                                 } else {
@@ -230,61 +238,125 @@ fun RemoteFileItemRow(
                                     }
                                 }
                             }
-                            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+                            .padding(
+                                start = 16.dp,
+                                top = if (isWideLayout) 8.dp else 12.dp,
+                                bottom = if (isWideLayout) 8.dp else 12.dp,
+                                end = 8.dp
+                            ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val badgeSize = if (isWideLayout) 36.dp else 40.dp
+                        val iconSize = if (isWideLayout) 20.dp else 22.dp
+
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = iconTint.copy(alpha = 0.15f),
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(badgeSize)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = icon,
                                     contentDescription = null,
                                     tint = iconTint,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(iconSize)
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(if (isWideLayout) 12.dp else 16.dp))
 
-                        Column(modifier = Modifier.weight(1f)) {
+                        if (isWideLayout) {
                             Text(
                                 text = file.name,
-                                style = MaterialTheme.typography.bodyLarge.copy(
+                                style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = if (file.isDirectory) FontWeight.SemiBold else FontWeight.Normal
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
 
-                            Spacer(modifier = Modifier.height(2.dp))
-
-                            val subtitleText = if (file.isDirectory) {
-                                "Folder"
-                            } else {
-                                val details = mutableListOf(file.formattedSize)
-                                if (file.lastModified.isNotEmpty()) {
-                                    details.add(file.lastModified)
-                                }
-                                details.joinToString(" • ")
-                            }
+                            Spacer(modifier = Modifier.width(12.dp))
 
                             Text(
-                                text = subtitleText,
+                                text = if (file.isDirectory || file.lastModified.isEmpty()) "—" else file.lastModified,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.width(160.dp)
                             )
+
+                            Text(
+                                text = if (file.isDirectory) "—" else file.formattedSize,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.width(96.dp)
+                            )
+                        } else {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = file.name,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontWeight = if (file.isDirectory) FontWeight.SemiBold else FontWeight.Normal
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+
+                                if (!file.isDirectory) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+
+                                    val details = mutableListOf(file.formattedSize)
+                                    if (file.lastModified.isNotEmpty()) {
+                                        details.add(file.lastModified)
+                                    }
+
+                                    Text(
+                                        text = details.joinToString(" • "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    // Three-dot menu button (Android, Desktop, and TV D-pad navigable via Left/Right)
-                    Box(modifier = Modifier.padding(end = 6.dp)) {
+                    // Action buttons (Quick Download on wide hover + Three-dot menu button)
+                    Row(
+                        modifier = Modifier
+                            .then(if (isWideLayout) Modifier.width(88.dp) else Modifier)
+                            .padding(end = 6.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isWideLayout && !file.isDirectory) {
+                            val showQuickDownload = isRowHovered || isRowFocused || isMenuHovered || isMenuFocused
+                            IconButton(
+                                onClick = onSaveToDevice,
+                                enabled = showQuickDownload,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .alpha(if (showQuickDownload) 1f else 0f)
+                                    .focusProperties { canFocus = false }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = "Save ${file.name} to device",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        Box {
                         IconButton(
                             onClick = { showButtonMenu = true },
                             interactionSource = menuInteractionSource,
@@ -354,6 +426,7 @@ fun RemoteFileItemRow(
                                 onProperties = onProperties,
                                 isWriteAllowed = isWriteAllowed
                             )
+                        }
                         }
                     }
                 }

@@ -3,7 +3,9 @@ package com.hz_apps.foldershare.feature.explorer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,18 +21,32 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,8 +56,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHostState
-import com.hz_apps.foldershare.ui.components.AppSnackbarDefaults
-import com.hz_apps.foldershare.ui.components.AppSnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -54,6 +68,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -70,14 +86,19 @@ import com.hz_apps.foldershare.feature.explorer.components.BreadcrumbsBar
 import com.hz_apps.foldershare.feature.explorer.components.CreateFileDialog
 import com.hz_apps.foldershare.feature.explorer.components.CreateFolderDialog
 import com.hz_apps.foldershare.feature.explorer.components.DeleteConfirmDialog
+import com.hz_apps.foldershare.feature.explorer.components.ExplorerColumnHeader
 import com.hz_apps.foldershare.feature.explorer.components.ExplorerDropOverlay
 import com.hz_apps.foldershare.feature.explorer.components.ExplorerMenuContent
+import com.hz_apps.foldershare.feature.explorer.components.ExplorerSpeedDialFab
+import com.hz_apps.foldershare.feature.explorer.components.ExplorerStatusBar
 import com.hz_apps.foldershare.feature.explorer.components.FilePropertiesDialog
 import com.hz_apps.foldershare.feature.explorer.components.FileTransferProgressDialog
 import com.hz_apps.foldershare.feature.explorer.components.OpenFileOptionsDialog
 import com.hz_apps.foldershare.feature.explorer.components.RemoteFileItemRow
 import com.hz_apps.foldershare.feature.explorer.components.RenameDialog
 import com.hz_apps.foldershare.feature.explorer.components.SortOptionsDialog
+import com.hz_apps.foldershare.ui.components.AppSnackbarDefaults
+import com.hz_apps.foldershare.ui.components.AppSnackbarHost
 import com.hz_apps.foldershare.ui.components.BackHandler
 import com.hz_apps.foldershare.ui.components.CascadingDropdownMenu
 import com.hz_apps.foldershare.ui.components.VerticalScrollbar
@@ -100,8 +121,13 @@ fun FileExplorerScreen(
     var showBackgroundMenu by remember { mutableStateOf(false) }
     var backgroundMenuOffset by remember { mutableStateOf(DpOffset.Zero) }
     var showTopBarMenu by remember { mutableStateOf(false) }
+    var showNewMenu by remember { mutableStateOf(false) }
+    var isCompactSearchVisible by remember { mutableStateOf(false) }
     var activeSnackbarIsError by remember { mutableStateOf(false) }
     var isDraggingOver by remember { mutableStateOf(false) }
+
+    val isUploadEnabled = !uiState.isLoading && !uiState.isActionLoading && uiState.transferProgress == null
+    val isCreateEnabled = !uiState.isLoading && !uiState.isActionLoading
 
     val density = LocalDensity.current
     val filePickerLauncher = rememberFilePickerLauncher { localFileSources ->
@@ -117,8 +143,12 @@ fun FileExplorerScreen(
     val retainedFocusState = rememberRetainedFocusState()
     val listState = rememberLazyListState()
 
+    LaunchedEffect(uiState.currentPath) {
+        isCompactSearchVisible = false
+    }
+
     LaunchedEffect(uiState.currentPath, uiState.files) {
-        if (uiState.files.isNotEmpty()) {
+        if (uiState.files.isNotEmpty() && uiState.searchQuery.isEmpty()) {
             retainedFocusState.restoreFocus(
                 itemKeys = uiState.files.map { it.path },
                 listState = listState,
@@ -128,10 +158,33 @@ fun FileExplorerScreen(
         }
     }
 
+    val renderFolderMenu: @Composable (Boolean, () -> Unit, DpOffset) -> Unit = { expanded, onDismiss, offset ->
+        BackgroundContextMenu(
+            expanded = expanded,
+            onDismissRequest = onDismiss,
+            sortOption = uiState.sortOption,
+            onRefresh = { viewModel.refresh() },
+            onToggleShowHiddenFiles = { viewModel.toggleShowHiddenFiles() },
+            onUpdateSortOption = { option -> viewModel.updateSortOption(option) },
+            onUploadFile = { filePickerLauncher.launch() },
+            onCreateFolder = { viewModel.showCreateFolderDialog() },
+            onCreateFile = { viewModel.showCreateFileDialog() },
+            isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
+            isUploadEnabled = isUploadEnabled,
+            isCreateEnabled = isCreateEnabled,
+            offset = offset
+        )
+    }
+
     BackHandler(enabled = true) {
         when {
+            showNewMenu -> showNewMenu = false
             showTopBarMenu -> showTopBarMenu = false
             showBackgroundMenu -> showBackgroundMenu = false
+            isCompactSearchVisible || uiState.searchQuery.isNotBlank() -> {
+                isCompactSearchVisible = false
+                viewModel.clearSearchQuery()
+            }
             uiState.transferProgress != null -> viewModel.cancelTransfer()
             uiState.showCreateFolderDialog -> viewModel.dismissCreateFolderDialog()
             uiState.showCreateFileDialog -> viewModel.dismissCreateFileDialog()
@@ -159,100 +212,237 @@ fun FileExplorerScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            @OptIn(ExperimentalMaterial3Api::class)
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = device?.name ?: "Remote Device Explorer",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (device != null) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "${device.hostAddress}:${device.port}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (!uiState.isCurrentFolderWriteAllowed) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.errorContainer,
-                                        shape = RoundedCornerShape(4.dp)
-                                    ) {
-                                        Text(
-                                            text = "Read Only",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                        )
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isWideLayout = maxWidth >= 640.dp
+
+        Scaffold(
+            topBar = {
+                @OptIn(ExperimentalMaterial3Api::class)
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = device?.name ?: "Remote Device Explorer",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (device != null) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.tertiary)
+                                    )
+                                    Text(
+                                        text = "${device.hostAddress}:${device.port}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (!uiState.isCurrentFolderWriteAllowed) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                            shape = MaterialTheme.shapes.extraSmall
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Lock,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(11.dp)
+                                                )
+                                                Text(
+                                                    text = "Read-only",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            if (onNavigateToFolder != null) {
-                                onBackClick()
-                            } else if (!viewModel.navigateUp()) {
-                                onBackClick()
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = {
+                                if (onNavigateToFolder != null) {
+                                    onBackClick()
+                                } else if (!viewModel.navigateUp()) {
+                                    onBackClick()
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back"
+                            )
+                        }
+                    },
+                    actions = {
+                        if (isWideLayout) {
+                            ExplorerFilterField(
+                                query = uiState.searchQuery,
+                                onQueryChange = { viewModel.updateSearchQuery(it) },
+                                onClear = { viewModel.clearSearchQuery() },
+                                modifier = Modifier
+                                    .width(200.dp)
+                                    .padding(end = 4.dp)
+                            )
+
+                            IconButton(
+                                onClick = { viewModel.refresh() },
+                                enabled = !uiState.isLoading && !uiState.isActionLoading
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = "Refresh"
+                                )
+                            }
+
+                            if (uiState.isCurrentFolderWriteAllowed) {
+                                Box(modifier = Modifier.padding(horizontal = 4.dp)) {
+                                    FilledTonalButton(
+                                        onClick = { showNewMenu = true },
+                                        enabled = isCreateEnabled,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier.height(34.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "New",
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                        Spacer(modifier = Modifier.width(2.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowDropDown,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+
+                                    DropdownMenu(
+                                        expanded = showNewMenu,
+                                        onDismissRequest = { showNewMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Upload File...") },
+                                            leadingIcon = { Icon(Icons.Default.FileUpload, contentDescription = null) },
+                                            enabled = isUploadEnabled,
+                                            onClick = {
+                                                showNewMenu = false
+                                                filePickerLauncher.launch()
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("New Folder") },
+                                            leadingIcon = { Icon(Icons.Default.CreateNewFolder, contentDescription = null) },
+                                            enabled = isCreateEnabled,
+                                            onClick = {
+                                                showNewMenu = false
+                                                viewModel.showCreateFolderDialog()
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("New File") },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.NoteAdd, contentDescription = null) },
+                                            enabled = isCreateEnabled,
+                                            onClick = {
+                                                showNewMenu = false
+                                                viewModel.showCreateFileDialog()
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            IconButton(
+                                onClick = {
+                                    if (isCompactSearchVisible || uiState.searchQuery.isNotEmpty()) {
+                                        isCompactSearchVisible = false
+                                        viewModel.clearSearchQuery()
+                                    } else {
+                                        isCompactSearchVisible = true
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = if (isCompactSearchVisible) Icons.Default.Close else Icons.Default.Search,
+                                    contentDescription = if (isCompactSearchVisible) "Close Filter" else "Filter Files"
+                                )
+                            }
+
+                            IconButton(onClick = { viewModel.showSortDialog() }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Sort,
+                                    contentDescription = "Sort Options"
+                                )
                             }
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                actions = {
-                    Box {
-                        IconButton(onClick = { showTopBarMenu = true }) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = "More Options"
-                            )
-                        }
 
-                        CascadingDropdownMenu(
-                            expanded = showTopBarMenu,
-                            onDismissRequest = { showTopBarMenu = false }
-                        ) {
-                            ExplorerMenuContent(
-                                sortOption = uiState.sortOption,
-                                onRefresh = { viewModel.refresh() },
-                                onToggleShowHiddenFiles = { viewModel.toggleShowHiddenFiles() },
-                                onUpdateSortOption = { option -> viewModel.updateSortOption(option) },
-                                onUploadFile = { filePickerLauncher.launch() },
-                                onCreateFolder = { viewModel.showCreateFolderDialog() },
-                                onCreateFile = { viewModel.showCreateFileDialog() },
-                                isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
-                                isUploadEnabled = !uiState.isLoading && !uiState.isActionLoading && uiState.transferProgress == null,
-                                isCreateEnabled = !uiState.isLoading && !uiState.isActionLoading
-                            )
+                        Box {
+                            IconButton(onClick = { showTopBarMenu = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "More Options"
+                                )
+                            }
+
+                            CascadingDropdownMenu(
+                                expanded = showTopBarMenu,
+                                onDismissRequest = { showTopBarMenu = false }
+                            ) {
+                                ExplorerMenuContent(
+                                    sortOption = uiState.sortOption,
+                                    onRefresh = { viewModel.refresh() },
+                                    onToggleShowHiddenFiles = { viewModel.toggleShowHiddenFiles() },
+                                    onUpdateSortOption = { option -> viewModel.updateSortOption(option) },
+                                    onUploadFile = { filePickerLauncher.launch() },
+                                    onCreateFolder = { viewModel.showCreateFolderDialog() },
+                                    onCreateFile = { viewModel.showCreateFileDialog() },
+                                    isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
+                                    isUploadEnabled = isUploadEnabled,
+                                    isCreateEnabled = isCreateEnabled
+                                )
+                            }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                    )
                 )
-            )
-        },
-        snackbarHost = {
+            },
+            floatingActionButton = {
+                if (!isWideLayout && uiState.isCurrentFolderWriteAllowed && !uiState.isLoading && uiState.errorMessage == null && uiState.transferProgress == null) {
+                    ExplorerSpeedDialFab(
+                        onUploadFile = { filePickerLauncher.launch() },
+                        onCreateFolder = { viewModel.showCreateFolderDialog() },
+                        onCreateFile = { viewModel.showCreateFileDialog() },
+                        enabled = isCreateEnabled
+                    )
+                }
+            },
+            snackbarHost = {
             AppSnackbarHost(hostState = snackbarHostState) { snackbarData ->
                 val rawMessage = snackbarData.visuals.message
                 val isSuccessTick = rawMessage.startsWith("✓ ")
@@ -294,7 +484,7 @@ fun FileExplorerScreen(
                 }
             }
         },
-        modifier = modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -311,17 +501,38 @@ fun FileExplorerScreen(
                 )
             }
 
-            // Breadcrumbs Path Bar
-            BreadcrumbsBar(
-                pathSegments = uiState.pathSegments,
-                onSegmentClick = { segment ->
-                    if (onNavigateToFolder != null) {
-                        onNavigateToFolder(segment.fullPath)
-                    } else {
-                        viewModel.loadDirectory(segment.fullPath)
-                    }
-                }
-            )
+            if (!isWideLayout && (isCompactSearchVisible || uiState.searchQuery.isNotEmpty())) {
+                ExplorerFilterField(
+                    query = uiState.searchQuery,
+                    onQueryChange = { viewModel.updateSearchQuery(it) },
+                    onClear = {
+                        viewModel.clearSearchQuery()
+                        isCompactSearchVisible = false
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+            }
+
+            // Breadcrumbs Path Bar (aligned with content container)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                BreadcrumbsBar(
+                    pathSegments = uiState.pathSegments,
+                    onSegmentClick = { segment ->
+                        if (onNavigateToFolder != null) {
+                            onNavigateToFolder(segment.fullPath)
+                        } else {
+                            viewModel.loadDirectory(segment.fullPath)
+                        }
+                    },
+                    onRenderFolderMenu = renderFolderMenu,
+                    modifier = Modifier
+                        .widthIn(max = 1200.dp)
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                )
+            }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
@@ -361,7 +572,7 @@ fun FileExplorerScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .widthIn(max = 1000.dp)
+                        .widthIn(max = 1200.dp)
                         .align(Alignment.TopCenter)
                 ) {
                     when {
@@ -421,7 +632,7 @@ fun FileExplorerScreen(
                                 Spacer(modifier = Modifier.height(16.dp))
 
                                 Text(
-                                    text = "Directory is Empty",
+                                    text = if (uiState.isFiltered) "No Matching Items" else "Directory is Empty",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.SemiBold
                                     ),
@@ -429,58 +640,84 @@ fun FileExplorerScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "No files or subfolders found in this directory.",
+                                    text = if (uiState.isFiltered) {
+                                        "No files or folders match \"${uiState.searchQuery.trim()}\"."
+                                    } else if (uiState.isCurrentFolderWriteAllowed) {
+                                        "No files or subfolders found. Use + New or drag files here to upload."
+                                    } else {
+                                        "No files or subfolders found in this directory."
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
+                                if (uiState.isFiltered) {
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            isCompactSearchVisible = false
+                                            viewModel.clearSearchQuery()
+                                        }
+                                    ) {
+                                        Text("Clear Filter")
+                                    }
+                                }
                             }
                         }
 
                         else -> {
-                            LazyColumn(
-                                state = listState,
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                itemsIndexed(
-                                    items = uiState.files,
-                                    key = { _, file -> file.path }
-                                ) { index, file ->
-                                    val itemFocusRequester = retainedFocusState.getRequester(file.path)
-                                    RemoteFileItemRow(
-                                        file = file,
-                                        focusRequester = itemFocusRequester,
-                                        isFirstItem = index == 0,
-                                        isLastItem = index == uiState.files.lastIndex,
-                                        onFocused = {
-                                            retainedFocusState.onItemFocused(file.path)
-                                            viewModel.setFocusedPath(file.path)
-                                        },
-                                        onOpen = {
-                                            retainedFocusState.onItemFocused(file.path)
-                                            viewModel.setFocusedPath(file.path)
-                                            if (file.isDirectory) {
-                                                if (onNavigateToFolder != null) {
-                                                    onNavigateToFolder(file.path)
-                                                } else {
-                                                    viewModel.navigateToFolder(file)
-                                                }
-                                            } else {
-                                                viewModel.showOpenFileOptionsDialog(file)
-                                            }
-                                        },
-                                        onSaveToDevice = { viewModel.saveToDevice(file) },
-                                        onShare = { viewModel.shareFile(file) },
-                                        onRename = { viewModel.showRenameDialog(file) },
-                                        onDelete = { viewModel.showDeleteDialog(file) },
-                                        onProperties = { viewModel.showPropertiesDialog(file) },
-                                        isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
-                                        dragOutCallbacks = dragOutCallbacks
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                if (isWideLayout) {
+                                    ExplorerColumnHeader(
+                                        sortOption = uiState.sortOption,
+                                        onToggleSort = { field -> viewModel.toggleSortByField(field) },
+                                        onRenderFolderMenu = renderFolderMenu
                                     )
-                                    if (index < uiState.files.lastIndex) {
-                                        HorizontalDivider(
-                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                            modifier = Modifier.padding(start = 56.dp)
+                                }
+
+                                LazyColumn(
+                                    state = listState,
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .weight(1f)
+                                ) {
+                                    itemsIndexed(
+                                        items = uiState.files,
+                                        key = { _, file -> file.path }
+                                    ) { index, file ->
+                                        val itemFocusRequester = retainedFocusState.getRequester(file.path)
+                                        RemoteFileItemRow(
+                                            file = file,
+                                            focusRequester = itemFocusRequester,
+                                            isFirstItem = index == 0,
+                                            isLastItem = index == uiState.files.lastIndex,
+                                            isWideLayout = isWideLayout,
+                                            onFocused = {
+                                                retainedFocusState.onItemFocused(file.path)
+                                                viewModel.setFocusedPath(file.path)
+                                            },
+                                            onOpen = {
+                                                retainedFocusState.onItemFocused(file.path)
+                                                viewModel.setFocusedPath(file.path)
+                                                if (file.isDirectory) {
+                                                    if (onNavigateToFolder != null) {
+                                                        onNavigateToFolder(file.path)
+                                                    } else {
+                                                        viewModel.navigateToFolder(file)
+                                                    }
+                                                } else {
+                                                    viewModel.showOpenFileOptionsDialog(file)
+                                                }
+                                            },
+                                            onSaveToDevice = { viewModel.saveToDevice(file) },
+                                            onShare = { viewModel.shareFile(file) },
+                                            onRename = { viewModel.showRenameDialog(file) },
+                                            onDelete = { viewModel.showDeleteDialog(file) },
+                                            onProperties = { viewModel.showPropertiesDialog(file) },
+                                            isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
+                                            dragOutCallbacks = dragOutCallbacks
                                         )
                                     }
                                 }
@@ -495,18 +732,10 @@ fun FileExplorerScreen(
                         .offset(x = backgroundMenuOffset.x, y = backgroundMenuOffset.y)
                         .size(0.dp)
                 ) {
-                    BackgroundContextMenu(
-                        expanded = showBackgroundMenu,
-                        onDismissRequest = { showBackgroundMenu = false },
-                        sortOption = uiState.sortOption,
-                        onRefresh = { viewModel.refresh() },
-                        onToggleShowHiddenFiles = { viewModel.toggleShowHiddenFiles() },
-                        onUpdateSortOption = { option -> viewModel.updateSortOption(option) },
-                        onUploadFile = { filePickerLauncher.launch() },
-                        onCreateFolder = { viewModel.showCreateFolderDialog() },
-                        onCreateFile = { viewModel.showCreateFileDialog() },
-                        isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
-                        offset = DpOffset.Zero
+                    renderFolderMenu(
+                        showBackgroundMenu,
+                        { showBackgroundMenu = false },
+                        DpOffset.Zero
                     )
                 }
 
@@ -523,6 +752,18 @@ fun FileExplorerScreen(
                     visible = isDraggingOver,
                     isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
                     targetFolderName = uiState.pathSegments.lastOrNull()?.name ?: "current folder"
+                )
+            }
+
+            if (!uiState.isLoading && uiState.errorMessage == null) {
+                ExplorerStatusBar(
+                    folderCount = uiState.folderCount,
+                    fileCount = uiState.fileCount,
+                    totalFileBytes = uiState.totalFileBytes,
+                    isFiltered = uiState.isFiltered,
+                    unfilteredCount = uiState.visibleUnfilteredCount,
+                    sortOption = uiState.sortOption,
+                    onRenderFolderMenu = renderFolderMenu
                 )
             }
         }
@@ -597,6 +838,77 @@ fun FileExplorerScreen(
                 onCancel = { viewModel.cancelTransfer() },
                 onRetry = { viewModel.retryTransfer() }
             )
+        }
+    }
+    }
+}
+
+@Composable
+private fun ExplorerFilterField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.height(34.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier.weight(1f)
+            ) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = "Filter...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (query.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(4.dp))
+                IconButton(
+                    onClick = onClear,
+                    modifier = Modifier.size(20.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Clear Filter",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
         }
     }
 }
