@@ -1,9 +1,11 @@
 package com.hz_apps.foldershare.feature.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,6 +45,7 @@ import com.hz_apps.foldershare.core.util.AppLinks
 import com.hz_apps.foldershare.core.util.setClipboardText
 import com.hz_apps.foldershare.getPlatform
 import com.hz_apps.foldershare.ui.components.AppAlertDialog
+import com.hz_apps.foldershare.ui.components.FocusableVerticalScrollbar
 import com.hz_apps.foldershare.ui.components.QrCodeBox
 import com.hz_apps.foldershare.ui.components.tvFocusContainer
 import kotlinx.coroutines.launch
@@ -69,22 +72,41 @@ fun GetOnOtherDevicesDialog(
             )
         },
         text = {
-            Column(
+            val scrollState = rememberScrollState()
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .tvFocusContainer()
-                    .verticalScroll(rememberScrollState())
             ) {
-                DownloadOnOtherDevicesContent(
-                    isTv = isTv,
-                    copiedFeedback = copiedFeedback,
-                    onCopyUrl = {
-                        coroutineScope.launch {
-                            setClipboardText(clipboard, AppLinks.DOWNLOAD_URL)
-                            copiedFeedback = true
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(end = if (scrollState.maxValue > 0) 20.dp else 0.dp)
+                ) {
+                    DownloadOnOtherDevicesContent(
+                        isTv = isTv,
+                        copiedFeedback = copiedFeedback,
+                        onCopyUrl = {
+                            coroutineScope.launch {
+                                setClipboardText(clipboard, AppLinks.DOWNLOAD_URL)
+                                copiedFeedback = true
+                            }
                         }
+                    )
+                }
+
+                if (scrollState.maxValue > 0) {
+                    Box(
+                        modifier = Modifier.matchParentSize(),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        FocusableVerticalScrollbar(
+                            scrollState = scrollState,
+                            modifier = Modifier.fillMaxHeight()
+                        )
                     }
-                )
+                }
             }
         },
         confirmButton = {

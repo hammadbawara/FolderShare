@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.hz_apps.foldershare.core.util.AppLinks
 import com.hz_apps.foldershare.core.util.setClipboardText
 import com.hz_apps.foldershare.getPlatform
+import com.hz_apps.foldershare.ui.components.FocusableVerticalScrollbar
 import com.hz_apps.foldershare.ui.components.tvFocusContainer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -92,18 +94,22 @@ fun OnboardingScreen(
                 .tvFocusContainer(primaryActionFocusRequester),
             contentAlignment = Alignment.Center
         ) {
+            val contentMaxWidth = 720.dp
+            val horizontalPadding = 24.dp
+
             Column(
                 modifier = Modifier
-                    .widthIn(max = if (isTv) 820.dp else 680.dp)
                     .fillMaxSize()
-                    .padding(horizontal = if (isTv) 24.dp else 20.dp, vertical = 8.dp),
+                    .padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Top Bar: Step Indicator & Skip Button
                 Row(
                     modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
                         .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding)
                         .heightIn(min = 40.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -150,16 +156,40 @@ fun OnboardingScreen(
                         .weight(1f)
                         .fillMaxWidth()
                 ) { page ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        when (page) {
-                            0 -> WorksOnAllDevicesStep(isTv = isTv)
-                            else -> GetOnOtherDevicesStep(isTv = isTv)
+                    val pageScrollState = rememberScrollState()
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(pageScrollState)
+                                .padding(
+                                    start = horizontalPadding,
+                                    end = if (pageScrollState.maxValue > 0) horizontalPadding + 16.dp else horizontalPadding,
+                                    top = 8.dp,
+                                    bottom = 8.dp
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .widthIn(max = contentMaxWidth)
+                                    .fillMaxWidth()
+                            ) {
+                                when (page) {
+                                    0 -> WorksOnAllDevicesStep(isTv = isTv)
+                                    else -> GetOnOtherDevicesStep(isTv = isTv)
+                                }
+                            }
+                        }
+
+                        if (pageScrollState.maxValue > 0) {
+                            FocusableVerticalScrollbar(
+                                scrollState = pageScrollState,
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .fillMaxHeight()
+                                    .padding(vertical = 8.dp, horizontal = 6.dp)
+                            )
                         }
                     }
                 }
@@ -167,7 +197,9 @@ fun OnboardingScreen(
                 // Bottom Navigation Actions
                 Row(
                     modifier = Modifier
+                        .widthIn(max = contentMaxWidth)
                         .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding)
                         .padding(top = 8.dp),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
