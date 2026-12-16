@@ -1,16 +1,11 @@
 package com.hz_apps.foldershare.feature.settings
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Info
@@ -31,14 +26,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hz_apps.foldershare.feature.settings.components.AuthCredentialsDialog
 import com.hz_apps.foldershare.feature.settings.components.DeviceNameDialog
 import com.hz_apps.foldershare.ui.components.AppAlertDialog
+import com.hz_apps.foldershare.ui.components.AppScreenContainer
 import com.hz_apps.foldershare.ui.components.PillPosition
-import com.hz_apps.foldershare.ui.components.ScreenHeader
 import com.hz_apps.foldershare.ui.components.SettingsPillGroup
 import com.hz_apps.foldershare.ui.components.SettingsPillItem
 import com.hz_apps.foldershare.ui.components.SettingsSwitchPillItem
-import com.hz_apps.foldershare.ui.components.VerticalScrollbar
-import com.hz_apps.foldershare.ui.components.rememberScrollbarAdapter
-import com.hz_apps.foldershare.ui.components.tvFocusContainer
 
 @Composable
 fun SettingsScreen(
@@ -109,97 +101,79 @@ fun SettingsScreen(
         )
     }
 
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
+    AppScreenContainer(
+        title = "Settings",
+        scrollState = scrollState,
+        modifier = modifier
     ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 768.dp)
-                .fillMaxSize()
-                .statusBarsPadding()
-                .tvFocusContainer()
-                .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 20.dp)
-        ) {
-            ScreenHeader(title = "Settings")
+        SettingsPillGroup(title = "DEVICE") {
+            SettingsPillItem(
+                title = "Device Name",
+                subtitle = uiState.deviceName.ifBlank { "${uiState.defaultDeviceName} (Default)" },
+                icon = Icons.Default.Devices,
+                position = PillPosition.Single,
+                onClick = { viewModel.openDeviceNameDialog() }
+            )
+        }
 
-            SettingsPillGroup(title = "DEVICE") {
+        Spacer(modifier = Modifier.height(20.dp))
+
+        SettingsPillGroup(title = "SECURITY & NETWORK") {
+            SettingsSwitchPillItem(
+                title = "Enable Secure HTTPS",
+                subtitle = if (uiState.isHttpsEnabled) {
+                    "HTTPS / SSL encrypted traffic active"
+                } else {
+                    "HTTP protocol active (unencrypted)"
+                },
+                icon = Icons.Default.Security,
+                position = PillPosition.Top,
+                checked = uiState.isHttpsEnabled,
+                onCheckedChange = { viewModel.onHttpsToggleRequested(it) }
+            )
+
+            SettingsSwitchPillItem(
+                title = "Require Authentication",
+                subtitle = if (uiState.isAuthRequired) {
+                    "Protected • Remote devices must sign in"
+                } else {
+                    "Disabled • Anyone on network can view files"
+                },
+                icon = Icons.Default.Lock,
+                position = if (uiState.isAuthRequired) PillPosition.Middle else PillPosition.Bottom,
+                checked = uiState.isAuthRequired,
+                onCheckedChange = { viewModel.onAuthToggleRequested(it) }
+            )
+
+            if (uiState.isAuthRequired) {
                 SettingsPillItem(
-                    title = "Device Name",
-                    subtitle = uiState.deviceName.ifBlank { "${uiState.defaultDeviceName} (Default)" },
-                    icon = Icons.Default.Devices,
-                    position = PillPosition.Single,
-                    onClick = { viewModel.openDeviceNameDialog() }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            SettingsPillGroup(title = "SECURITY & NETWORK") {
-                SettingsSwitchPillItem(
-                    title = "Enable Secure HTTPS",
-                    subtitle = if (uiState.isHttpsEnabled) {
-                        "HTTPS / SSL encrypted traffic active"
-                    } else {
-                        "HTTP protocol active (unencrypted)"
-                    },
-                    icon = Icons.Default.Security,
-                    position = PillPosition.Top,
-                    checked = uiState.isHttpsEnabled,
-                    onCheckedChange = { viewModel.onHttpsToggleRequested(it) }
-                )
-
-                SettingsSwitchPillItem(
-                    title = "Require Authentication",
-                    subtitle = if (uiState.isAuthRequired) {
-                        "Protected • Remote devices must sign in"
-                    } else {
-                        "Disabled • Anyone on network can view files"
-                    },
-                    icon = Icons.Default.Lock,
-                    position = if (uiState.isAuthRequired) PillPosition.Middle else PillPosition.Bottom,
-                    checked = uiState.isAuthRequired,
-                    onCheckedChange = { viewModel.onAuthToggleRequested(it) }
-                )
-
-                if (uiState.isAuthRequired) {
-                    SettingsPillItem(
-                        title = "Host Credentials",
-                        subtitle = "Username: ${uiState.username} • Tap to change",
-                        icon = Icons.Default.Key,
-                        position = PillPosition.Bottom,
-                        onClick = { viewModel.openCredentialsDialog() }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            SettingsPillGroup(title = "MORE") {
-                SettingsPillItem(
-                    title = "Get on Other Devices",
-                    subtitle = "QR code & download links for TV, Phone & PC",
-                    icon = Icons.Default.QrCode2,
-                    position = PillPosition.Top,
-                    onClick = onShowDownloadDevicesClick
-                )
-
-                SettingsPillItem(
-                    title = "About Folder Share",
-                    subtitle = "Version ${uiState.version}",
-                    icon = Icons.Default.Info,
+                    title = "Host Credentials",
+                    subtitle = "Username: ${uiState.username} • Tap to change",
+                    icon = Icons.Default.Key,
                     position = PillPosition.Bottom,
-                    onClick = onAboutClick
+                    onClick = { viewModel.openCredentialsDialog() }
                 )
             }
         }
 
-        VerticalScrollbar(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight(),
-            adapter = rememberScrollbarAdapter(scrollState)
-        )
+        Spacer(modifier = Modifier.height(20.dp))
+
+        SettingsPillGroup(title = "MORE") {
+            SettingsPillItem(
+                title = "Get on Other Devices",
+                subtitle = "QR code & download links for TV, Phone & PC",
+                icon = Icons.Default.QrCode2,
+                position = PillPosition.Top,
+                onClick = onShowDownloadDevicesClick
+            )
+
+            SettingsPillItem(
+                title = "About Folder Share",
+                subtitle = "Version ${uiState.version}",
+                icon = Icons.Default.Info,
+                position = PillPosition.Bottom,
+                onClick = onAboutClick
+            )
+        }
     }
 }

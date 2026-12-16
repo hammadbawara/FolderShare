@@ -164,6 +164,9 @@ kotlin {
 
             // Logging
             api(libs.kermit)
+
+            // Material Color Utilities (seed-based M3 scheme generation)
+            implementation(libs.materialkolor.material3)
         }
 
         commonTest.dependencies {

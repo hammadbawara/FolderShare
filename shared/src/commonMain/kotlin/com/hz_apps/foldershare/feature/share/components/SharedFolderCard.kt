@@ -41,6 +41,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hz_apps.foldershare.data.database.FolderConfigEntity
+import com.hz_apps.foldershare.ui.components.AppBadge
+import com.hz_apps.foldershare.ui.components.AppBadgeTone
+import com.hz_apps.foldershare.ui.components.AppCard
+import com.hz_apps.foldershare.ui.components.AppIconBadge
+import com.hz_apps.foldershare.ui.components.AppIconBadgeSize
+import com.hz_apps.foldershare.ui.components.AppIconBadgeTone
 
 @Composable
 fun SharedFolderCard(
@@ -65,17 +71,10 @@ fun SharedFolderCard(
         }
     )
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        )
+    AppCard(
+        onClick = onClick,
+        containerColor = containerColor,
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
@@ -84,28 +83,12 @@ fun SharedFolderCard(
                 .alpha(cardAlpha),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (isShared) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                },
-                modifier = Modifier.size(44.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = vectorIcon,
-                        contentDescription = null,
-                        tint = if (isShared) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
+            AppIconBadge(
+                icon = vectorIcon,
+                contentDescription = null,
+                tone = if (isShared) AppIconBadgeTone.Primary else AppIconBadgeTone.Muted,
+                size = AppIconBadgeSize.Medium
+            )
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -131,39 +114,24 @@ fun SharedFolderCard(
                     modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = when {
-                        !isShared -> MaterialTheme.colorScheme.surfaceContainerHighest
-                        folder.isReadAllowed && folder.isWriteAllowed -> MaterialTheme.colorScheme.tertiaryContainer
-                        folder.isReadAllowed -> MaterialTheme.colorScheme.secondaryContainer
-                        else -> MaterialTheme.colorScheme.errorContainer
-                    }
-                ) {
-                    val label = when {
-                        !isShared -> "Paused"
-                        folder.isReadAllowed && folder.isWriteAllowed -> "Read & Write"
-                        folder.isReadAllowed -> "Read Only"
-                        folder.isWriteAllowed -> "Write Only"
-                        else -> "No Access"
-                    }
-
-                    val labelColor = when {
-                        !isShared -> MaterialTheme.colorScheme.onSurfaceVariant
-                        folder.isReadAllowed && folder.isWriteAllowed -> MaterialTheme.colorScheme.onTertiaryContainer
-                        folder.isReadAllowed -> MaterialTheme.colorScheme.onSecondaryContainer
-                        else -> MaterialTheme.colorScheme.onErrorContainer
-                    }
-
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = labelColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                val badgeTone = when {
+                    !isShared -> AppBadgeTone.Neutral
+                    folder.isReadAllowed && folder.isWriteAllowed -> AppBadgeTone.Tertiary
+                    folder.isReadAllowed -> AppBadgeTone.Secondary
+                    else -> AppBadgeTone.Error
                 }
+                val label = when {
+                    !isShared -> "Paused"
+                    folder.isReadAllowed && folder.isWriteAllowed -> "Read & Write"
+                    folder.isReadAllowed -> "Read Only"
+                    folder.isWriteAllowed -> "Write Only"
+                    else -> "No Access"
+                }
+
+                AppBadge(
+                    text = label,
+                    tone = badgeTone
+                )
             }
 
             Box {

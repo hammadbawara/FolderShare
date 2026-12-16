@@ -60,8 +60,8 @@ import com.hz_apps.foldershare.feature.devices.components.DeviceItemRow
 import com.hz_apps.foldershare.feature.devices.components.DiscoveryAnimation
 import com.hz_apps.foldershare.feature.devices.components.ManualIpDialog
 import com.hz_apps.foldershare.getPlatform
+import com.hz_apps.foldershare.ui.components.AppScreenContainer
 import com.hz_apps.foldershare.ui.components.QrCodeBox
-import com.hz_apps.foldershare.ui.components.ScreenHeader
 import com.hz_apps.foldershare.ui.components.VerticalScrollbar
 import com.hz_apps.foldershare.ui.components.rememberRetainedFocusState
 import com.hz_apps.foldershare.ui.components.rememberScrollbarAdapter
@@ -107,47 +107,38 @@ fun DevicesScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
-            contentAlignment = Alignment.TopCenter
+                .padding(paddingValues)
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 768.dp)
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .tvFocusContainer()
-                    .padding(horizontal = 20.dp, vertical = 20.dp)
-            ) {
-                ScreenHeader(
-                    title = "Nearby Devices",
-                    actions = {
-                        IconButton(
-                            onClick = onGetOnOtherDevicesClick
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.QrCode2,
-                                contentDescription = "Get Folder Share on other devices"
-                            )
-                        }
-
-                        IconButton(
-                            onClick = { viewModel.showManualIpDialog() }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Lan,
-                                contentDescription = "Connect manually"
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(4.dp))
-
-                        ScanControlChip(
-                            isScanning = uiState.isSearching,
-                            onStartScan = { viewModel.startScanning() },
-                            onStopScan = { viewModel.stopScanning() }
+            AppScreenContainer(
+                title = "Nearby Devices",
+                headerActions = {
+                    IconButton(
+                        onClick = onGetOnOtherDevicesClick
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCode2,
+                            contentDescription = "Get Folder Share on other devices"
                         )
                     }
-                )
+
+                    IconButton(
+                        onClick = { viewModel.showManualIpDialog() }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lan,
+                            contentDescription = "Connect manually"
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    ScanControlChip(
+                        isScanning = uiState.isSearching,
+                        onStartScan = { viewModel.startScanning() },
+                        onStopScan = { viewModel.stopScanning() }
+                    )
+                }
+            ) {
 
                 AnimatedContent(
                     targetState = uiState.devices.isEmpty(),

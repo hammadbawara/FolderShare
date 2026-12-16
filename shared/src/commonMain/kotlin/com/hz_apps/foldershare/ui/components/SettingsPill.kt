@@ -85,13 +85,8 @@ fun SettingsPillGroup(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         if (!title.isNullOrBlank()) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            SectionHeader(
+                title = title,
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
             )
         }
@@ -119,10 +114,9 @@ fun SettingsPillItem(
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     val shape = position.toShape()
-    val containerColor = MaterialTheme.colorScheme.surfaceContainer
+    val containerColor = AppCardDefaults.containerColor()
     val contentColor = MaterialTheme.colorScheme.onSurface
-    val border = BorderStroke(
-        width = 1.dp,
+    val border = AppCardDefaults.border(
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     )
 
@@ -133,24 +127,12 @@ fun SettingsPillItem(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (enabled) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            AppIconBadge(
+                icon = icon,
+                contentDescription = null,
+                tone = if (enabled) AppIconBadgeTone.Neutral else AppIconBadgeTone.Muted,
+                size = AppIconBadgeSize.Small
+            )
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

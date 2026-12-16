@@ -56,6 +56,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hz_apps.foldershare.core.discovery.DeviceCategory
+import com.hz_apps.foldershare.ui.components.AppBadge
+import com.hz_apps.foldershare.ui.components.AppBadgeTone
+import com.hz_apps.foldershare.ui.components.AppCard
+import com.hz_apps.foldershare.ui.components.AppCardDefaults
+import com.hz_apps.foldershare.ui.components.AppIconBadge
+import com.hz_apps.foldershare.ui.components.AppIconBadgeSize
+import com.hz_apps.foldershare.ui.components.AppIconBadgeTone
 import com.hz_apps.foldershare.ui.components.NetworkEndpointBadge
 import com.hz_apps.foldershare.ui.components.parseEndpoint
 
@@ -110,19 +117,14 @@ fun DeviceItemRow(
         label = "DeviceCardBorderColor"
     )
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+    AppCard(
+        onClick = onClick,
+        enabled = isOnline,
+        border = AppCardDefaults.border(
+            color = borderColor,
+            width = if (isConnecting) 1.5.dp else 1.dp
         ),
-        border = BorderStroke(
-            width = if (isConnecting) 1.5.dp else 1.dp,
-            color = borderColor
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = isOnline, onClick = onClick)
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -133,21 +135,12 @@ fun DeviceItemRow(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                // Leading rounded-square avatar with category icon (matches SharedFolderCard)
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = categoryIcon,
-                        contentDescription = category.displayName,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                AppIconBadge(
+                    icon = categoryIcon,
+                    contentDescription = category.displayName,
+                    tone = AppIconBadgeTone.Primary,
+                    size = AppIconBadgeSize.Medium
+                )
 
                 Spacer(modifier = Modifier.width(14.dp))
 
@@ -174,20 +167,10 @@ fun DeviceItemRow(
 
                         if (isThisDevice) {
                             Spacer(modifier = Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                                    .padding(horizontal = 7.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "This Device",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
+                            AppBadge(
+                                text = "This Device",
+                                tone = AppBadgeTone.Secondary
+                            )
                         }
                     }
 

@@ -70,7 +70,10 @@ import com.hz_apps.foldershare.feature.share.components.SharedFolderCard
 import com.hz_apps.foldershare.feature.share.components.StoragePermissionBanner
 import com.hz_apps.foldershare.feature.share.components.StoragePermissionRationaleDialog
 import com.hz_apps.foldershare.ui.components.ActionProgressDialog
-import com.hz_apps.foldershare.ui.components.ScreenHeader
+import com.hz_apps.foldershare.ui.components.AppCard
+import com.hz_apps.foldershare.ui.components.AppCardDefaults
+import com.hz_apps.foldershare.ui.components.AppScreenContainer
+import com.hz_apps.foldershare.ui.components.SectionHeader
 import com.hz_apps.foldershare.ui.components.StatusBadge
 import com.hz_apps.foldershare.ui.components.VerticalScrollbar
 import com.hz_apps.foldershare.ui.components.rememberScrollbarAdapter
@@ -138,22 +141,11 @@ fun ShareScreen(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentAlignment = Alignment.TopCenter
+        AppScreenContainer(
+            title = "Share",
+            scrollState = scrollState,
+            modifier = Modifier.padding(paddingValues)
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 768.dp)
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .tvFocusContainer()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp, vertical = 20.dp)
-            ) {
-                ScreenHeader(title = "Share")
 
                 // Storage Permission Missing Warning Banner
                 AnimatedVisibility(
@@ -186,18 +178,11 @@ fun ShareScreen(
                 }
 
                 // Share Status & Primary URL Control Hero Card
-                Card(
+                AppCard(
+                    elevated = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 24.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    )
+                        .padding(bottom = 24.dp)
                 ) {
                     Column(
                         modifier = Modifier
@@ -259,10 +244,9 @@ fun ShareScreen(
                                 ) {
                                     displayUrls.forEach { url ->
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = MaterialTheme.shapes.medium,
                                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                            border = BorderStroke(
-                                                width = 1.dp,
+                                            border = AppCardDefaults.border(
                                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                                             ),
                                             modifier = Modifier.fillMaxWidth()
@@ -320,7 +304,7 @@ fun ShareScreen(
                                 Spacer(modifier = Modifier.height(10.dp))
 
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = MaterialTheme.shapes.medium,
                                     color = MaterialTheme.colorScheme.surfaceContainer,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -350,35 +334,24 @@ fun ShareScreen(
                 }
 
                 // Section: Shared Folders Header & Add Action
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "SHARED FOLDERS (${uiState.folders.size})",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.8.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Button(
-                        onClick = { viewModel.onAddFolderClicked() },
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Add Folder")
+                SectionHeader(
+                    title = "SHARED FOLDERS (${uiState.folders.size})",
+                    modifier = Modifier.padding(bottom = 14.dp),
+                    trailingAction = {
+                        Button(
+                            onClick = { viewModel.onAddFolderClicked() },
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Add Folder")
+                        }
                     }
-                }
+                )
 
                 // Shared Folders List / Empty State with AnimatedContent
                 if (uiState.isLoadingFolders && uiState.folders.isEmpty()) {
@@ -390,12 +363,9 @@ fun ShareScreen(
                         label = "SharedFoldersContent"
                     ) { isEmpty ->
                         if (isEmpty) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                )
+                            AppCard(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -460,14 +430,6 @@ fun ShareScreen(
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
-            }
-
-            VerticalScrollbar(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight(),
-                adapter = rememberScrollbarAdapter(scrollState)
-            )
         }
     }
 

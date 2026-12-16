@@ -19,6 +19,7 @@ room = "2.8.5"
 ksp = "2.3.10"
 sqlite = "2.7.1"
 kermit = "2.2.0"
+materialKolor = "6.1.0"
 
 # Navigation
 multiplatform-nav3-ui = "1.2.0"
@@ -85,6 +86,7 @@ filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose
 # Okio
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+materialkolor-material3 = { module = "com.materialkolor:material-kolor-material3", version.ref = "materialKolor" }
 
 
 [plugins]
