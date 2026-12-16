@@ -1,5 +1,8 @@
 package com.hz_apps.foldershare.feature.settings
 
+import com.hz_apps.foldershare.Platform
+import com.hz_apps.foldershare.core.discovery.DeviceCategory
+import com.hz_apps.foldershare.core.discovery.DevicePlatformType
 import com.hz_apps.foldershare.data.database.ServerConfigDao
 import com.hz_apps.foldershare.data.database.ServerConfigEntity
 import com.hz_apps.foldershare.getPlatform
@@ -284,5 +287,24 @@ class SettingsViewModelTest {
         val expectedVersion = getPlatform().appVersion
         assertTrue(expectedVersion.isNotBlank())
         assertEquals(expectedVersion, viewModel.uiState.value.version)
+    }
+
+    @Test
+    fun uiState_exposesPlatformDefaultDeviceName() = runTest(testDispatcher) {
+        val dao = FakeMutableServerConfigDao()
+        val fakePlatform = object : Platform {
+            override val name: String = "Android"
+            override val category: DeviceCategory = DeviceCategory.PHONE
+            override val platformType: DevicePlatformType = DevicePlatformType.ANDROID
+            override val defaultDeviceName: String = "Galaxy S24 Ultra"
+            override val appVersion: String = "2.0.0"
+        }
+        val viewModel = SettingsViewModel(dao) { fakePlatform }
+        backgroundScope.launch { viewModel.uiState.collect() }
+
+        advanceUntilIdle()
+
+        assertEquals("Galaxy S24 Ultra", viewModel.uiState.value.defaultDeviceName)
+        assertEquals("2.0.0", viewModel.uiState.value.version)
     }
 }

@@ -4,13 +4,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.FolderShared
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.FolderShared
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class NavDestination(
     val title: String,
-    val icon: ImageVector
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
 ) {
-    DEVICES("Devices", Icons.Default.Devices),
-    SHARE("Share", Icons.Default.FolderShared),
-    SETTINGS("Settings", Icons.Default.Settings)
+    DEVICES("Devices", Icons.Filled.Devices, Icons.Outlined.Devices),
+    SHARE("Share", Icons.Filled.FolderShared, Icons.Outlined.FolderShared),
+    SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
 }

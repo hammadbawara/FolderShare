@@ -105,7 +105,7 @@ fun DeviceItemRow(
         targetValue = if (isConnecting) {
             MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         },
         label = "DeviceCardBorderColor"
     )
@@ -113,7 +113,7 @@ fun DeviceItemRow(
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         border = BorderStroke(
             width = if (isConnecting) 1.5.dp else 1.dp,
@@ -133,19 +133,19 @@ fun DeviceItemRow(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                // Leading circular avatar with category icon
+                // Leading rounded-square avatar with category icon (matches SharedFolderCard)
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = categoryIcon,
                         contentDescription = category.displayName,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
@@ -177,16 +177,15 @@ fun DeviceItemRow(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.primaryContainer)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = "This Device",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp
+                                        fontWeight = FontWeight.SemiBold
                                     ),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                             }
                         }
@@ -226,19 +225,18 @@ fun DeviceItemRow(
                                 Surface(
                                     onClick = { isExpanded = !isExpanded },
                                     shape = RoundedCornerShape(6.dp),
-                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.height(20.dp)
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.height(24.dp)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp)
                                     ) {
                                         Text(
                                             text = if (isExpanded) "Hide" else "+$remainingCount more",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 10.5.sp
+                                                fontWeight = FontWeight.Medium
                                             )
                                         )
                                         Spacer(modifier = Modifier.width(2.dp))
@@ -246,7 +244,7 @@ fun DeviceItemRow(
                                             imageVector = Icons.Default.KeyboardArrowDown,
                                             contentDescription = if (isExpanded) "Collapse" else "Expand",
                                             modifier = Modifier
-                                                .size(13.dp)
+                                                .size(14.dp)
                                                 .rotate(arrowRotation)
                                         )
                                     }

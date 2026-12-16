@@ -1,5 +1,8 @@
 package com.hz_apps.foldershare.core.server
 
+import com.hz_apps.foldershare.Platform
+import com.hz_apps.foldershare.core.discovery.DeviceCategory
+import com.hz_apps.foldershare.core.discovery.DevicePlatformType
 import com.hz_apps.foldershare.core.discovery.ServiceAdvertiser
 import com.hz_apps.foldershare.data.database.FolderConfigDao
 import com.hz_apps.foldershare.data.database.FolderConfigEntity
@@ -20,7 +23,10 @@ import kotlin.test.assertTrue
 class ServerManagerTest {
 
     private class FakeServiceAdvertiser : ServiceAdvertiser {
+        data class RegisteredService(val deviceName: String, val osDetails: String)
+
         val registeredServices = mutableListOf<String>()
+        val registeredDetails = mutableListOf<RegisteredService>()
         private val _advertisedAddresses = MutableStateFlow<List<String>>(emptyList())
         override val advertisedAddresses: Flow<List<String>> = _advertisedAddresses.asStateFlow()
 
@@ -33,10 +39,12 @@ class ServerManagerTest {
             deviceUuid: String?
         ) {
             registeredServices.add(deviceName)
+            registeredDetails.add(RegisteredService(deviceName = deviceName, osDetails = osDetails))
         }
 
         override fun unregisterService() {
             registeredServices.clear()
+            registeredDetails.clear()
         }
     }
 
@@ -132,6 +140,64 @@ class ServerManagerTest {
             // Server should automatically stop
             assertEquals(ServerStatus.STOPPED, manager.serverState.value.status)
             assertFalse(manager.serverState.value.isSharing)
+        } finally {
+            manager.stopServer()
+        }
+    }
+
+    @Test
+    fun testStartServerUsesPlatformDefaultDeviceNameWhenConfigNameIsBlank() = runBlocking {
+        val advertiser = FakeServiceAdvertiser()
+        val folderDao = FakeFolderConfigDao(
+            listOf(FolderConfigEntity(id = 1, name = "SharedDocs", path = "/docs", isShared = true))
+        )
+        val serverConfigDao = FakeServerConfigDao().apply {
+            configFlow.value = ServerConfigEntity(port = 28091, isHttpsEnabled = false, deviceName = "")
+        }
+        val fakePlatform = object : Platform {
+            override val name: String = "Linux"
+            override val category: DeviceCategory = DeviceCategory.COMPUTER
+            override val platformType: DevicePlatformType = DevicePlatformType.LINUX
+            override val defaultDeviceName: String = "Hammad's Workstation"
+            override val appVersion: String = "1.0.0"
+        }
+        val manager = ServerManager(advertiser, folderDao, serverConfigDao) { fakePlatform }
+
+        val result = manager.startServer()
+        try {
+            assertTrue(result.isSuccess)
+            assertEquals(1, advertiser.registeredDetails.size)
+            assertEquals("Hammad's Workstation", advertiser.registeredDetails.first().deviceName)
+            assertEquals("Linux", advertiser.registeredDetails.first().osDetails)
+        } finally {
+            manager.stopServer()
+        }
+    }
+
+    @Test
+    fun testStartServerUsesCustomDeviceNameOverPlatformDefault() = runBlocking {
+        val advertiser = FakeServiceAdvertiser()
+        val folderDao = FakeFolderConfigDao(
+            listOf(FolderConfigEntity(id = 1, name = "SharedDocs", path = "/docs", isShared = true))
+        )
+        val serverConfigDao = FakeServerConfigDao().apply {
+            configFlow.value = ServerConfigEntity(port = 28092, isHttpsEnabled = false, deviceName = "  Studio Server  ")
+        }
+        val fakePlatform = object : Platform {
+            override val name: String = "Linux"
+            override val category: DeviceCategory = DeviceCategory.COMPUTER
+            override val platformType: DevicePlatformType = DevicePlatformType.LINUX
+            override val defaultDeviceName: String = "Hammad's Workstation"
+            override val appVersion: String = "1.0.0"
+        }
+        val manager = ServerManager(advertiser, folderDao, serverConfigDao) { fakePlatform }
+
+        val result = manager.startServer()
+        try {
+            assertTrue(result.isSuccess)
+            assertEquals(1, advertiser.registeredDetails.size)
+            assertEquals("Studio Server", advertiser.registeredDetails.first().deviceName)
+            assertEquals("Linux", advertiser.registeredDetails.first().osDetails)
         } finally {
             manager.stopServer()
         }

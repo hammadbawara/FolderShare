@@ -2,6 +2,7 @@ package com.hz_apps.foldershare.feature.share.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hz_apps.foldershare.data.database.FolderConfigEntity
 
 @Composable
@@ -59,9 +59,9 @@ fun SharedFolderCard(
 
     val containerColor by animateColorAsState(
         if (isShared) {
-            MaterialTheme.colorScheme.surfaceVariant
+            MaterialTheme.colorScheme.surfaceContainer
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            MaterialTheme.colorScheme.surfaceContainerLow
         }
     )
 
@@ -71,7 +71,11 @@ fun SharedFolderCard(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        )
     ) {
         Row(
             modifier = Modifier
@@ -111,7 +115,7 @@ fun SharedFolderCard(
                 Text(
                     text = folder.name,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -130,9 +134,9 @@ fun SharedFolderCard(
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = when {
-                        !isShared -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                        folder.isReadAllowed && folder.isWriteAllowed -> MaterialTheme.colorScheme.secondaryContainer
-                        folder.isReadAllowed -> MaterialTheme.colorScheme.tertiaryContainer
+                        !isShared -> MaterialTheme.colorScheme.surfaceContainerHighest
+                        folder.isReadAllowed && folder.isWriteAllowed -> MaterialTheme.colorScheme.tertiaryContainer
+                        folder.isReadAllowed -> MaterialTheme.colorScheme.secondaryContainer
                         else -> MaterialTheme.colorScheme.errorContainer
                     }
                 ) {
@@ -146,16 +150,15 @@ fun SharedFolderCard(
 
                     val labelColor = when {
                         !isShared -> MaterialTheme.colorScheme.onSurfaceVariant
-                        folder.isReadAllowed && folder.isWriteAllowed -> MaterialTheme.colorScheme.onSecondaryContainer
-                        folder.isReadAllowed -> MaterialTheme.colorScheme.onTertiaryContainer
+                        folder.isReadAllowed && folder.isWriteAllowed -> MaterialTheme.colorScheme.onTertiaryContainer
+                        folder.isReadAllowed -> MaterialTheme.colorScheme.onSecondaryContainer
                         else -> MaterialTheme.colorScheme.onErrorContainer
                     }
 
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp
+                            fontWeight = FontWeight.Medium
                         ),
                         color = labelColor,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)

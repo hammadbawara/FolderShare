@@ -2,6 +2,7 @@ package com.hz_apps.foldershare.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hz_apps.foldershare.Platform
 import com.hz_apps.foldershare.core.server.ServerConstants
 import com.hz_apps.foldershare.data.database.ServerConfigDao
 import com.hz_apps.foldershare.data.database.ServerConfigEntity
@@ -17,7 +18,7 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(
     val isLoaded: Boolean = false,
     val deviceName: String = "",
-    val defaultDeviceName: String = getPlatform().name,
+    val defaultDeviceName: String = getPlatform().defaultDeviceName,
     val isAuthRequired: Boolean = false,
     val username: String = ServerConstants.DEFAULT_USERNAME,
     val password: String = ServerConstants.DEFAULT_PASSWORD,
@@ -38,8 +39,12 @@ private data class SettingsDialogState(
 )
 
 class SettingsViewModel(
-    private val serverConfigDao: ServerConfigDao
+    private val serverConfigDao: ServerConfigDao,
+    platformProvider: () -> Platform = { getPlatform() }
 ) : ViewModel() {
+    private val platform = platformProvider()
+    private val resolvedDefaultDeviceName = platform.defaultDeviceName
+    private val resolvedAppVersion = platform.appVersion
     private val _dialogState = MutableStateFlow(SettingsDialogState())
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -50,6 +55,7 @@ class SettingsViewModel(
         SettingsUiState(
             isLoaded = config != null,
             deviceName = effective.deviceName,
+            defaultDeviceName = resolvedDefaultDeviceName,
             isAuthRequired = effective.isAuthRequired,
             username = effective.username,
             password = effective.password,
@@ -57,12 +63,17 @@ class SettingsViewModel(
             showHttpsWarningDialog = dialogs.showHttpsWarningDialog,
             showDeviceNameDialog = dialogs.showDeviceNameDialog,
             showAuthCredentialsDialog = dialogs.showAuthCredentialsDialog,
-            isEnablingAuth = dialogs.isEnablingAuth
+            isEnablingAuth = dialogs.isEnablingAuth,
+            version = resolvedAppVersion
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = SettingsUiState(isLoaded = false)
+        initialValue = SettingsUiState(
+            isLoaded = false,
+            defaultDeviceName = resolvedDefaultDeviceName,
+            version = resolvedAppVersion
+        )
     )
 
     init {

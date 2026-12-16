@@ -1,10 +1,10 @@
 package com.hz_apps.foldershare.feature.devices
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,25 +27,19 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.WifiTethering
-import androidx.compose.material.icons.filled.WifiTetheringOff
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,6 +61,7 @@ import com.hz_apps.foldershare.feature.devices.components.DiscoveryAnimation
 import com.hz_apps.foldershare.feature.devices.components.ManualIpDialog
 import com.hz_apps.foldershare.getPlatform
 import com.hz_apps.foldershare.ui.components.QrCodeBox
+import com.hz_apps.foldershare.ui.components.ScreenHeader
 import com.hz_apps.foldershare.ui.components.VerticalScrollbar
 import com.hz_apps.foldershare.ui.components.rememberRetainedFocusState
 import com.hz_apps.foldershare.ui.components.rememberScrollbarAdapter
@@ -105,47 +101,6 @@ fun DevicesScreen(
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Nearby Devices",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
-                },
-                actions = {
-
-                    IconButton(
-                        onClick = onGetOnOtherDevicesClick
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCode2,
-                            contentDescription = "Get Folder Share on other devices"
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { viewModel.showManualIpDialog() }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lan,
-                            contentDescription = "Connect manually"
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    ScanControlChip(
-                        isScanning = uiState.isSearching,
-                        onStartScan = { viewModel.startScanning() },
-                        onStopScan = { viewModel.stopScanning() },
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                }
-            )
-        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         modifier = modifier
     ) { paddingValues ->
@@ -159,9 +114,40 @@ fun DevicesScreen(
                 modifier = Modifier
                     .widthIn(max = 768.dp)
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .tvFocusContainer()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .padding(horizontal = 20.dp, vertical = 20.dp)
             ) {
+                ScreenHeader(
+                    title = "Nearby Devices",
+                    actions = {
+                        IconButton(
+                            onClick = onGetOnOtherDevicesClick
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.QrCode2,
+                                contentDescription = "Get Folder Share on other devices"
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { viewModel.showManualIpDialog() }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Lan,
+                                contentDescription = "Connect manually"
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        ScanControlChip(
+                            isScanning = uiState.isSearching,
+                            onStartScan = { viewModel.startScanning() },
+                            onStopScan = { viewModel.stopScanning() }
+                        )
+                    }
+                )
 
                 AnimatedContent(
                     targetState = uiState.devices.isEmpty(),
@@ -273,7 +259,7 @@ fun DevicesScreen(
                     } else {
                         LazyColumn(
                             state = listState,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .tvFocusContainer()
@@ -380,9 +366,24 @@ private fun ScanControlChip(
     Surface(
         onClick = if (isScanning) onStopScan else onStartScan,
         shape = RoundedCornerShape(18.dp),
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        border = ButtonDefaults.outlinedButtonBorder(enabled = true),
+        color = if (isScanning) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        contentColor = if (isScanning) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isScanning) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
+        ),
         modifier = modifier.height(36.dp)
     ) {
         AnimatedContent(

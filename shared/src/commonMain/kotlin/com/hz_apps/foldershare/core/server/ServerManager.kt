@@ -1,5 +1,6 @@
 package com.hz_apps.foldershare.core.server
 
+import com.hz_apps.foldershare.Platform
 import com.hz_apps.foldershare.core.SharedFoldersVirtualFileSystem
 import com.hz_apps.foldershare.core.discovery.ServiceAdvertiser
 import com.hz_apps.foldershare.data.database.FolderConfigDao
@@ -37,7 +38,8 @@ data class ServerState(
 class ServerManager(
     private val serviceAdvertiser: ServiceAdvertiser,
     private val folderDao: FolderConfigDao,
-    private val serverConfigDao: ServerConfigDao
+    private val serverConfigDao: ServerConfigDao,
+    private val platformProvider: () -> Platform = { getPlatform() }
 ) {
     private val serverScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val _serverState = MutableStateFlow(ServerState())
@@ -108,12 +110,12 @@ class ServerManager(
             webDavServer = startedServer
             val actualPort = boundPort
 
-            val defaultDeviceName = getPlatform().name
-            val deviceName = config.deviceName.trim().ifEmpty { defaultDeviceName }
+            val platform = platformProvider()
+            val deviceName = config.deviceName.trim().ifEmpty { platform.defaultDeviceName }
             serviceAdvertiser.registerService(
                 deviceName = deviceName,
                 port = actualPort,
-                osDetails = defaultDeviceName,
+                osDetails = platform.name,
                 isAuthRequired = config.isAuthRequired,
                 isHttpsEnabled = isHttps,
                 deviceUuid = config.deviceUuid

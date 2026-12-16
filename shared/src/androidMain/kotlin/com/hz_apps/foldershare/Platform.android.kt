@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
+import android.provider.Settings
 import com.hz_apps.foldershare.core.discovery.AndroidContextProvider
 import com.hz_apps.foldershare.core.discovery.DeviceCategory
 import com.hz_apps.foldershare.core.discovery.DevicePlatformType
@@ -31,18 +32,21 @@ class AndroidPlatform : Platform {
 
     override val name: String = if (isTv) "Android TV" else "Android"
 
-    override val defaultDeviceName: String = run {
-        val model = Build.MODEL.trim()
-        val manufacturer = Build.MANUFACTURER.trim()
-        if (model.isNotBlank()) {
-            if (manufacturer.isNotBlank() && !model.startsWith(manufacturer, ignoreCase = true)) {
-                "$manufacturer $model"
-            } else {
-                model
-            }
-        } else {
-            if (isTv) "Android TV" else "Android Device"
+    override val defaultDeviceName: String by lazy {
+        val contentResolver = AndroidContextProvider.applicationContext?.contentResolver
+        val globalDeviceName = contentResolver?.let { cr ->
+            runCatching { Settings.Global.getString(cr, Settings.Global.DEVICE_NAME) }.getOrNull()
         }
+        val bluetoothName = contentResolver?.let { cr ->
+            runCatching { Settings.Secure.getString(cr, "bluetooth_name") }.getOrNull()
+        }
+        resolveAndroidDeviceName(
+            globalDeviceName = globalDeviceName,
+            bluetoothName = bluetoothName,
+            manufacturer = Build.MANUFACTURER.orEmpty(),
+            model = Build.MODEL.orEmpty(),
+            isTv = isTv
+        )
     }
 
     override val appVersion: String by lazy {
@@ -63,6 +67,38 @@ class AndroidPlatform : Platform {
         }
         versionName?.takeIf { it.isNotBlank() } ?: AppBuildInfo.VERSION
     }
+}
+
+internal fun resolveAndroidDeviceName(
+    globalDeviceName: String?,
+    bluetoothName: String?,
+    manufacturer: String,
+    model: String,
+    isTv: Boolean
+): String {
+    val configuredName = globalDeviceName?.trim()?.takeIf {
+        it.isNotEmpty() && !it.equals("null", ignoreCase = true)
+    }
+    if (configuredName != null) return configuredName
+
+    val btName = bluetoothName?.trim()?.takeIf {
+        it.isNotEmpty() && !it.equals("null", ignoreCase = true)
+    }
+    if (btName != null) return btName
+
+    val trimmedModel = model.trim()
+    val trimmedManufacturer = manufacturer.trim()
+    if (trimmedModel.isNotEmpty()) {
+        return if (trimmedManufacturer.isNotEmpty() && !trimmedModel.startsWith(trimmedManufacturer, ignoreCase = true)) {
+            val formattedManufacturer = trimmedManufacturer.replaceFirstChar {
+                if (it.isLowerCase()) it.titlecase() else it.toString()
+            }
+            "$formattedManufacturer $trimmedModel"
+        } else {
+            trimmedModel
+        }
+    }
+    return if (isTv) "Android TV" else "Android Device"
 }
 
 actual fun getPlatform(): Platform = AndroidPlatform()

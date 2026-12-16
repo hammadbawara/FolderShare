@@ -10,8 +10,10 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -197,10 +199,15 @@ fun FolderShareAppContent() {
 
     if (!isTv && currentRoute in topLevelRoutes) {
         NavigationSuiteScaffold(
+            navigationSuiteColors = NavigationSuiteDefaults.colors(
+                navigationRailContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                navigationBarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            ),
             navigationSuiteItems = {
                 NavDestination.entries.forEach { destination ->
+                    val isSelected = selectedDestination == destination
                     item(
-                        selected = selectedDestination == destination,
+                        selected = isSelected,
                         onClick = {
                             val newRoute = when (destination) {
                                 NavDestination.DEVICES -> DevicesRoute
@@ -211,7 +218,7 @@ fun FolderShareAppContent() {
                         },
                         icon = {
                             Icon(
-                                imageVector = destination.icon,
+                                imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
                                 contentDescription = destination.title
                             )
                         },

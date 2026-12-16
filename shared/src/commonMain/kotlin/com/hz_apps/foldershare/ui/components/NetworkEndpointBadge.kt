@@ -50,10 +50,9 @@ fun NetworkEndpointBadge(
 ) {
     Text(
         modifier = modifier,
-        text = "$host:$port",
+        text = if (port != null) "$host:$port" else host,
         style = MaterialTheme.typography.bodySmall.copy(
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.5.sp
+            fontFamily = FontFamily.Monospace
         ),
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )

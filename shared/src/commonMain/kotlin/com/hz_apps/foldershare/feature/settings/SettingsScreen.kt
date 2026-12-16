@@ -2,9 +2,10 @@ package com.hz_apps.foldershare.feature.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -31,6 +32,7 @@ import com.hz_apps.foldershare.feature.settings.components.AuthCredentialsDialog
 import com.hz_apps.foldershare.feature.settings.components.DeviceNameDialog
 import com.hz_apps.foldershare.ui.components.AppAlertDialog
 import com.hz_apps.foldershare.ui.components.PillPosition
+import com.hz_apps.foldershare.ui.components.ScreenHeader
 import com.hz_apps.foldershare.ui.components.SettingsPillGroup
 import com.hz_apps.foldershare.ui.components.SettingsPillItem
 import com.hz_apps.foldershare.ui.components.SettingsSwitchPillItem
@@ -118,30 +120,23 @@ fun SettingsScreen(
                 .statusBarsPadding()
                 .tvFocusContainer()
                 .verticalScroll(scrollState)
-                .padding(16.dp)
+                .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = 20.dp)
-            ) {
-                Text(
-                    text = "Settings",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
+            ScreenHeader(title = "Settings")
 
-            SettingsPillGroup {
+            SettingsPillGroup(title = "DEVICE") {
                 SettingsPillItem(
                     title = "Device Name",
                     subtitle = uiState.deviceName.ifBlank { "${uiState.defaultDeviceName} (Default)" },
                     icon = Icons.Default.Devices,
-                    position = PillPosition.Top,
+                    position = PillPosition.Single,
                     onClick = { viewModel.openDeviceNameDialog() }
                 )
+            }
 
+            Spacer(modifier = Modifier.height(20.dp))
+
+            SettingsPillGroup(title = "SECURITY & NETWORK") {
                 SettingsSwitchPillItem(
                     title = "Enable Secure HTTPS",
                     subtitle = if (uiState.isHttpsEnabled) {
@@ -150,7 +145,7 @@ fun SettingsScreen(
                         "HTTP protocol active (unencrypted)"
                     },
                     icon = Icons.Default.Security,
-                    position = PillPosition.Middle,
+                    position = PillPosition.Top,
                     checked = uiState.isHttpsEnabled,
                     onCheckedChange = { viewModel.onHttpsToggleRequested(it) }
                 )
@@ -163,7 +158,7 @@ fun SettingsScreen(
                         "Disabled • Anyone on network can view files"
                     },
                     icon = Icons.Default.Lock,
-                    position = PillPosition.Middle,
+                    position = if (uiState.isAuthRequired) PillPosition.Middle else PillPosition.Bottom,
                     checked = uiState.isAuthRequired,
                     onCheckedChange = { viewModel.onAuthToggleRequested(it) }
                 )
@@ -173,16 +168,20 @@ fun SettingsScreen(
                         title = "Host Credentials",
                         subtitle = "Username: ${uiState.username} • Tap to change",
                         icon = Icons.Default.Key,
-                        position = PillPosition.Middle,
+                        position = PillPosition.Bottom,
                         onClick = { viewModel.openCredentialsDialog() }
                     )
                 }
+            }
 
+            Spacer(modifier = Modifier.height(20.dp))
+
+            SettingsPillGroup(title = "MORE") {
                 SettingsPillItem(
                     title = "Get on Other Devices",
                     subtitle = "QR code & download links for TV, Phone & PC",
                     icon = Icons.Default.QrCode2,
-                    position = PillPosition.Middle,
+                    position = PillPosition.Top,
                     onClick = onShowDownloadDevicesClick
                 )
 
