@@ -110,7 +110,7 @@ fun DevicesScreen(
                 .padding(paddingValues)
         ) {
             AppScreenContainer(
-                title = "Nearby Devices",
+                title = "Devices",
                 headerActions = {
                     IconButton(
                         onClick = onGetOnOtherDevicesClick
