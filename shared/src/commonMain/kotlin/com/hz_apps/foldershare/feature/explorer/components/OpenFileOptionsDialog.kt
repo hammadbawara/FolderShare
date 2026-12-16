@@ -51,6 +51,11 @@ import androidx.compose.ui.unit.dp
 import com.hz_apps.foldershare.core.explorer.model.FileOpenOption
 import com.hz_apps.foldershare.core.explorer.model.RemoteFile
 import com.hz_apps.foldershare.ui.components.AppAlertDialog
+import com.hz_apps.foldershare.ui.components.AppCardDefaults
+import com.hz_apps.foldershare.ui.components.AppFocusDefaults
+import com.hz_apps.foldershare.ui.components.AppIconBadge
+import com.hz_apps.foldershare.ui.components.AppIconBadgeSize
+import com.hz_apps.foldershare.ui.components.AppIconBadgeTone
 
 @Composable
 fun OpenFileOptionsDialog(
@@ -225,42 +230,24 @@ private fun FileOpenActionCard(
     val isHighlighted = isFocused || isHovered
 
     val backgroundColor by animateColorAsState(
-        targetValue = when {
-            isFocused -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh
-            else -> MaterialTheme.colorScheme.surfaceContainerLow
-        },
+        targetValue = AppFocusDefaults.containerColor(
+            isFocused = isFocused,
+            isHovered = isHovered,
+            restingColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
         label = "ActionCardBackground"
     )
 
-    val borderStroke = when {
-        isFocused -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        isHovered -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-    }
-
-    val iconContainerColor by animateColorAsState(
-        targetValue = if (isHighlighted) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        label = "ActionCardIconBg"
-    )
-
-    val iconTint by animateColorAsState(
-        targetValue = if (isHighlighted) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "ActionCardIconTint"
+    val borderStroke = AppFocusDefaults.border(
+        isFocused = isFocused,
+        isHovered = isHovered,
+        restingBorder = AppCardDefaults.border()
     )
 
     Surface(
         onClick = currentOnClick,
         color = backgroundColor,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         border = borderStroke,
         interactionSource = interactionSource,
         modifier = modifier
@@ -305,20 +292,12 @@ private fun FileOpenActionCard(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = iconContainerColor,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            AppIconBadge(
+                icon = icon,
+                contentDescription = null,
+                tone = if (isHighlighted) AppIconBadgeTone.Primary else AppIconBadgeTone.Neutral,
+                size = AppIconBadgeSize.Medium
+            )
 
             Spacer(modifier = Modifier.width(12.dp))
 
@@ -347,13 +326,13 @@ private fun FileOpenActionCard(
                         Icon(
                             imageVector = Icons.Default.Schedule,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
                             text = secondaryNote,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

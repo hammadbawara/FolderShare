@@ -30,6 +30,32 @@ object AppCardDefaults {
     ): BorderStroke = BorderStroke(width, color)
 }
 
+object AppFocusDefaults {
+    @Composable
+    fun containerColor(
+        isFocused: Boolean,
+        isHovered: Boolean,
+        restingColor: Color = MaterialTheme.colorScheme.surfaceContainer
+    ): Color = when {
+        isFocused -> MaterialTheme.colorScheme.surfaceContainerHighest
+        isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh
+        else -> restingColor
+    }
+
+    @Composable
+    fun border(
+        isFocused: Boolean,
+        isHovered: Boolean,
+        restingBorder: BorderStroke? = AppCardDefaults.border()
+    ): BorderStroke? = when {
+        isFocused -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f))
+        isHovered -> restingBorder?.let {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+        }
+        else -> restingBorder
+    }
+}
+
 /**
  * Standard surface card used across the app to keep elevation, container tones,
  * corner radius, and hairline borders consistent.

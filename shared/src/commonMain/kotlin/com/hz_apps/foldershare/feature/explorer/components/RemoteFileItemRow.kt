@@ -1,6 +1,6 @@
 package com.hz_apps.foldershare.feature.explorer.components
 
-import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.hz_apps.foldershare.core.explorer.model.RemoteFile
+import com.hz_apps.foldershare.ui.components.AppFocusDefaults
 
 @Composable
 fun RemoteFileItemRow(
@@ -162,29 +163,27 @@ fun RemoteFileItemRow(
                 }
             }
     ) {
-        val containerColor = when {
-            isFocused -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-            isHovered -> MaterialTheme.colorScheme.surfaceContainerHigh
-            else -> MaterialTheme.colorScheme.surface
-        }
+        val containerColor by animateColorAsState(
+            targetValue = AppFocusDefaults.containerColor(
+                isFocused = isFocused,
+                isHovered = isHovered,
+                restingColor = MaterialTheme.colorScheme.surface
+            ),
+            label = "RemoteFileRowBg"
+        )
+        val focusBorder = AppFocusDefaults.border(
+            isFocused = isFocused,
+            isHovered = isHovered,
+            restingBorder = null
+        )
 
         Surface(
             color = containerColor,
-            shape = RoundedCornerShape(12.dp),
+            shape = MaterialTheme.shapes.medium,
+            border = focusBorder,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 2.dp)
-                .then(
-                    if (isFocused) {
-                        Modifier.border(
-                            width = 2.dp,
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
                 .hoverable(interactionSource)
         ) {
 
