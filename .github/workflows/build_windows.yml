@@ -96,13 +96,15 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ steps.version.outputs.version }}"
-          $prefix = if ("${{ inputs.alpha }}" -eq "true") { "FolderShare-Alpha" } else { "FolderShare" }
+          if ("${{ inputs.alpha }}" -eq "true" -and $ver -notmatch "alpha") {
+            $ver = "$ver-alpha"
+          }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
 
           # Copy MSI
           $msi = Get-ChildItem -Path "desktopApp/build/release" -Filter "*.msi" | Select-Object -First 1
           if ($msi) {
-            Copy-Item $msi.FullName -Destination "dist/$prefix-$ver-windows-x64.msi"
+            Copy-Item $msi.FullName -Destination "dist/FolderShare-$ver-windows-x64.msi"
           } else {
             Write-Error "No .msi installer found in desktopApp/build/release"
             exit 1
@@ -111,13 +113,13 @@ jobs:
           # Copy ZIP
           $zip = Get-ChildItem -Path "desktopApp/build/release" -Filter "*.zip" | Select-Object -First 1
           if ($zip) {
-            Copy-Item $zip.FullName -Destination "dist/$prefix-$ver-windows-x64.zip"
+            Copy-Item $zip.FullName -Destination "dist/FolderShare-$ver-windows-x64.zip"
           }
 
           # Copy EXE if generated
           $exe = Get-ChildItem -Path "desktopApp/build/release" -Filter "*.exe" | Select-Object -First 1
           if ($exe) {
-            Copy-Item $exe.FullName -Destination "dist/$prefix-$ver-windows-x64.exe"
+            Copy-Item $exe.FullName -Destination "dist/FolderShare-$ver-windows-x64.exe"
           }
 
           Write-Host "Prepared Windows artifacts:"

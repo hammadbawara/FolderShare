@@ -72,15 +72,14 @@ jobs:
         run: |
           mkdir -p dist
           VERSION="${{ steps.version.outputs.version }}"
-          PREFIX="FolderShare"
-          if [ "${{ inputs.alpha }}" == "true" ]; then
-            PREFIX="FolderShare-Alpha"
+          if [ "${{ inputs.alpha }}" == "true" ] && [[ "${VERSION,,}" != *alpha* ]]; then
+            VERSION="${VERSION}-alpha"
           fi
 
           # Locate and copy APK
           APK_FILE=$(find androidApp/build/outputs/apk/release -name "*.apk" | head -n 1)
           if [ -n "$APK_FILE" ]; then
-            cp "$APK_FILE" "dist/${PREFIX}-${VERSION}-android.apk"
+            cp "$APK_FILE" "dist/FolderShare-${VERSION}-android.apk"
           else
             echo "::error::No APK found in androidApp/build/outputs/apk/release"
             exit 1
