@@ -9,6 +9,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FileDragSourceJvmTest {
@@ -33,7 +34,8 @@ class FileDragSourceJvmTest {
                     downloadCalls++
                     Result.success(localFile.absolutePath.toPath())
                 },
-                getDownloadUrl = { "http://192.168.1.5:8080/Docs/report.pdf" }
+                getDownloadUrl = { "http://192.168.1.5:8080/Docs/report.pdf" },
+                useHttpUriListOnly = false
             )
 
             assertTrue(transferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor))
@@ -78,12 +80,36 @@ class FileDragSourceJvmTest {
         val transferable = RemoteFileTransferable(
             file = sampleFile,
             downloadForDragOut = { Result.failure(RuntimeException("Network offline")) },
-            getDownloadUrl = { "" }
+            getDownloadUrl = { "" },
+            useHttpUriListOnly = false
         )
 
         assertFailsWith<IOException> {
             transferable.getTransferData(DataFlavor.javaFileListFlavor)
         }
+    }
+
+    @Test
+    fun testLinuxHttpUriListModeDoesNotDownloadOnHover() {
+        var downloadCalls = 0
+        val proxyUrl = "http://127.0.0.1:34858/drag/token-123/report.pdf"
+
+        val transferable = RemoteFileTransferable(
+            file = sampleFile,
+            downloadForDragOut = {
+                downloadCalls++
+                Result.failure(IOException("Should not download into temp on Linux"))
+            },
+            getDownloadUrl = { proxyUrl },
+            useHttpUriListOnly = true
+        )
+
+        assertFalse(transferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor))
+        val uriFlavor = DRAG_OUT_URI_LIST_FLAVOR
+        assertTrue(uriFlavor != null && transferable.isDataFlavorSupported(uriFlavor))
+        assertEquals("$proxyUrl\r\n", transferable.getTransferData(uriFlavor))
+        assertEquals(proxyUrl, transferable.getTransferData(DataFlavor.stringFlavor))
+        assertEquals(0, downloadCalls)
     }
 
     @Test

@@ -10,15 +10,20 @@ import androidx.compose.ui.draganddrop.DragAndDropTransferAction
 import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.draganddrop.DragAndDropTransferable
 import com.hz_apps.foldershare.core.explorer.model.RemoteFile
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okio.Path
+import java.awt.EventQueue
+import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.UnsupportedFlavorException
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 internal val DRAG_OUT_URI_LIST_FLAVOR: DataFlavor? = runCatching {
     DataFlavor("text/uri-list;class=java.lang.String")
@@ -43,18 +48,25 @@ internal object InternalDragOutTracker {
     }
 }
 
+private fun isLinuxDesktop(): Boolean =
+    System.getProperty("os.name", "").lowercase().contains("linux")
+
 internal class RemoteFileTransferable(
     private val file: RemoteFile,
     private val downloadForDragOut: suspend () -> Result<Path>,
-    private val getDownloadUrl: suspend () -> String
+    private val getDownloadUrl: suspend () -> String,
+    private val useHttpUriListOnly: Boolean = isLinuxDesktop()
 ) : Transferable {
 
     private val downloadLock = Any()
     private var cachedFile: File? = null
+    private var cachedDragUrl: String? = null
 
     private val supportedFlavors: Array<DataFlavor> = buildList {
         INTERNAL_DRAG_OUT_FLAVOR?.let { add(it) }
-        add(DataFlavor.javaFileListFlavor)
+        if (!useHttpUriListOnly) {
+            add(DataFlavor.javaFileListFlavor)
+        }
         DRAG_OUT_URI_LIST_FLAVOR?.let { add(it) }
         add(DataFlavor.stringFlavor)
     }.toTypedArray()
@@ -73,20 +85,38 @@ internal class RemoteFileTransferable(
                 file.path
             }
             flavor.equals(DataFlavor.javaFileListFlavor) -> {
+                if (useHttpUriListOnly) throw UnsupportedFlavorException(flavor)
                 listOf(getOrDownloadLocalFile())
             }
             DRAG_OUT_URI_LIST_FLAVOR != null && flavor.equals(DRAG_OUT_URI_LIST_FLAVOR) -> {
-                "${getOrDownloadLocalFile().toURI()}\r\n"
+                if (useHttpUriListOnly) {
+                    val url = getOrResolveDragUrl()
+                    if (url.isBlank()) throw IOException("Unable to resolve drag URL for '${file.name}'")
+                    "$url\r\n"
+                } else {
+                    "${getOrDownloadLocalFile().toURI()}\r\n"
+                }
             }
             flavor.equals(DataFlavor.stringFlavor) -> {
                 val existingPath = synchronized(downloadLock) {
                     cachedFile?.takeIf { it.exists() && it.isFile }?.absolutePath
                 }
-                existingPath ?: runBlocking(Dispatchers.IO) {
-                    runCatching { getDownloadUrl() }.getOrDefault("")
-                }.ifBlank { file.name }
+                existingPath ?: getOrResolveDragUrl().ifBlank { file.name }
             }
             else -> throw UnsupportedFlavorException(flavor)
+        }
+    }
+
+    private fun getOrResolveDragUrl(): String {
+        synchronized(downloadLock) {
+            cachedDragUrl?.let { return it }
+            val url = runBlocking(Dispatchers.IO) {
+                runCatching { getDownloadUrl() }.getOrDefault("")
+            }
+            if (url.isNotBlank()) {
+                cachedDragUrl = url
+            }
+            return url
         }
     }
 
@@ -94,9 +124,8 @@ internal class RemoteFileTransferable(
         synchronized(downloadLock) {
             cachedFile?.takeIf { it.exists() && it.isFile }?.let { return it }
 
-            val downloadedPath = runBlocking(Dispatchers.IO) {
-                downloadForDragOut()
-            }.getOrElse { error ->
+            val downloadResult = awaitDownloadWithoutFreezingEdt()
+            val downloadedPath = downloadResult.getOrElse { error ->
                 throw IOException("Failed to download '${file.name}' for drag-and-drop", error)
             }
 
@@ -107,6 +136,30 @@ internal class RemoteFileTransferable(
             cachedFile = localFile
             return localFile
         }
+    }
+
+    private fun awaitDownloadWithoutFreezingEdt(): Result<Path> {
+        if (!EventQueue.isDispatchThread()) {
+            return runBlocking(Dispatchers.IO) { downloadForDragOut() }
+        }
+
+        // Pump a nested AWT SecondaryLoop while downloading on Dispatchers.IO so Compose
+        // Desktop keeps rendering the FileTransferProgressDialog and handling Cancel/Retry.
+        val secondaryLoop = Toolkit.getDefaultToolkit().systemEventQueue.createSecondaryLoop()
+        val resultRef = AtomicReference<Result<Path>?>(null)
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                resultRef.set(downloadForDragOut())
+            } catch (t: Throwable) {
+                resultRef.set(Result.failure(t))
+            } finally {
+                secondaryLoop.exit()
+            }
+        }
+
+        secondaryLoop.enter()
+        return resultRef.get() ?: Result.failure(IOException("Drag-out download did not produce a result"))
     }
 }
 

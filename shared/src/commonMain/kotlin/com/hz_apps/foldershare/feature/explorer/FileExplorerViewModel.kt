@@ -16,8 +16,11 @@ import com.hz_apps.foldershare.core.transfer.FileTransferManager
 import com.hz_apps.foldershare.core.transfer.FileTransferProgress
 import com.hz_apps.foldershare.core.transfer.TransferDirection
 import com.hz_apps.foldershare.core.transfer.TransferStatus
+import com.hz_apps.foldershare.core.util.generateUuid
 import com.hz_apps.foldershare.data.database.ClientPreferenceDao
 import com.hz_apps.foldershare.data.database.ClientPreferenceEntity
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -586,29 +589,40 @@ class FileExplorerViewModel(
         return repository.getDownloadUrl(deviceId = device.id, path = file.path, fallbackDevice = device)
     }
 
+    suspend fun getDragOutUrl(file: RemoteFile): String {
+        val device = _uiState.value.device ?: return ""
+        val rawUrl = repository.getDownloadUrl(deviceId = device.id, path = file.path, fallbackDevice = device)
+        if (rawUrl.isBlank()) return ""
+        return streamProxyController?.getDragOutUrl(
+            downloadUrl = rawUrl,
+            fileName = file.name,
+            deviceId = device.id,
+            path = file.path
+        ) ?: rawUrl
+    }
+
     suspend fun downloadFileForDragOut(file: RemoteFile): Result<okio.Path> {
         val device = _uiState.value.device
             ?: return Result.failure(IllegalStateException("No target device connected"))
         if (file.isDirectory) {
             return Result.failure(IllegalArgumentException("Cannot drag out a directory"))
         }
-        val dragOutDir = platformFileHandler.getTemporaryDirectory() / "drag-out"
-        val destPath = PathUtils.generateUniqueDestinationPath(dragOutDir, file.name)
-        val result = repository.downloadFile(
-            deviceId = device.id,
-            path = file.path,
-            fileName = file.name,
+        val dragOutDir = platformFileHandler.getTemporaryDirectory() / "drag-out" / generateUuid()
+        val destPath = dragOutDir / file.name
+        val deferred = CompletableDeferred<Result<okio.Path>>()
+        fileTransferManager.startDownload(
+            device = device,
+            file = file,
             destinationDirectory = dragOutDir,
             destinationPath = destPath,
-            fallbackDevice = device
-        )
-        return result.fold(
-            onSuccess = { Result.success(destPath) },
-            onFailure = { error ->
-                repository.cleanupPartialDownload(destPath)
-                Result.failure(error)
+            onSuccess = { savedPath ->
+                deferred.complete(Result.success(savedPath))
+            },
+            onCancel = {
+                deferred.complete(Result.failure(CancellationException("Download cancelled")))
             }
         )
+        return deferred.await()
     }
 
     fun copyToClipboard(text: String) {

@@ -30,6 +30,16 @@ class AndroidStreamProxyController(
         return localStreamProxy.getStreamableUrl(downloadUrl, fileName, deviceId, path)
     }
 
+    override suspend fun getDragOutUrl(
+        downloadUrl: String,
+        fileName: String,
+        deviceId: String?,
+        path: String?
+    ): String {
+        startProxy()
+        return localStreamProxy.getDragOutUrl(downloadUrl, fileName, deviceId, path)
+    }
+
     override fun startProxy() {
         val context = AndroidContextProvider.applicationContext ?: return
         try {

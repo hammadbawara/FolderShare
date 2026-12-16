@@ -31,6 +31,15 @@ class JvmStreamProxyController(
         return localStreamProxy.getStreamableUrl(downloadUrl, fileName, deviceId, path)
     }
 
+    override suspend fun getDragOutUrl(
+        downloadUrl: String,
+        fileName: String,
+        deviceId: String?,
+        path: String?
+    ): String {
+        return localStreamProxy.getDragOutUrl(downloadUrl, fileName, deviceId, path)
+    }
+
     override fun startProxy() {
         // Automatically handled on demand
     }

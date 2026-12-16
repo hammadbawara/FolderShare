@@ -10,6 +10,7 @@ import com.hz_apps.foldershare.core.transfer.FakeRemoteFileRepository
 import com.hz_apps.foldershare.core.transfer.FileTransferManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -784,8 +785,55 @@ class FileExplorerViewModelTest {
 
         val result = viewModel.downloadFileForDragOut(testFile)
         assertEquals(true, result.isSuccess)
-        assertEquals("/temp/drag-out/report.pdf".toPath(), result.getOrNull())
-        assertEquals("/temp/drag-out/report.pdf".toPath(), repo.lastDownloadDestinationPath)
+        val savedPath = result.getOrNull()
+        assertEquals("report.pdf", savedPath?.name)
+        assertEquals(true, savedPath?.toString()?.startsWith("/temp/drag-out/"))
+        assertEquals(savedPath, repo.lastDownloadDestinationPath)
+    }
+
+    @Test
+    fun testDownloadFileForDragOutCancelsCleanlyViaTransferManager() = runTest(testDispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = listOf(testFile),
+                    isWriteAllowed = true
+                )
+            )
+        }.apply {
+            downloadGate = gate
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice)
+        advanceUntilIdle()
+
+        val deferredResult = async { viewModel.downloadFileForDragOut(testFile) }
+        testScheduler.runCurrent()
+
+        assertEquals("report.pdf", viewModel.uiState.value.transferProgress?.fileName)
+
+        viewModel.cancelTransfer()
+        advanceUntilIdle()
+
+        val result = deferredResult.await()
+        assertEquals(true, result.isFailure)
+        assertNull(viewModel.uiState.value.transferProgress)
     }
 
     @Test

@@ -135,7 +135,7 @@ fun FileExplorerScreen(
     val dragOutCallbacks = remember(viewModel) {
         FileDragOutCallbacks(
             onDownloadForDragOut = { file -> viewModel.downloadFileForDragOut(file) },
-            onGetDownloadUrl = { file -> viewModel.getDownloadUrl(file) }
+            onGetDownloadUrl = { file -> viewModel.getDragOutUrl(file) }
         )
     }
 

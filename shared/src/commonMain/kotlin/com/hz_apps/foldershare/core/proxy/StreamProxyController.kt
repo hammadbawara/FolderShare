@@ -16,6 +16,14 @@ interface StreamProxyController {
         deviceId: String? = null,
         path: String? = null
     ): String
+
+    suspend fun getDragOutUrl(
+        downloadUrl: String,
+        fileName: String,
+        deviceId: String? = null,
+        path: String? = null
+    ): String = getStreamableUrl(downloadUrl, fileName, deviceId, path)
+
     fun startProxy()
     fun stopProxy()
 }

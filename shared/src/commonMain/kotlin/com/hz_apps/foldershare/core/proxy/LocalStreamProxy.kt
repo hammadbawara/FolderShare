@@ -5,6 +5,7 @@ import com.hz_apps.foldershare.core.explorer.repository.createStreamingHttpClien
 import com.hz_apps.foldershare.core.explorer.util.PathUtils
 import com.hz_apps.foldershare.core.server.isClientDisconnect
 import com.hz_apps.foldershare.core.server.serverEngineFactory
+import com.hz_apps.foldershare.core.util.generateUuid
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
@@ -58,9 +59,18 @@ class LocalStreamProxy(
     private val _isProxyRunning = MutableStateFlow(false)
     val isProxyRunning: StateFlow<Boolean> = _isProxyRunning.asStateFlow()
 
+    private data class DragProxyEntry(
+        val downloadUrl: String,
+        val fileName: String,
+        val deviceId: String?,
+        val path: String?
+    )
+
     private var server: EmbeddedServer<*, *>? = null
     private var boundPort: Int = 0
     private val lock = Mutex()
+    private val dragLock = Mutex()
+    private val dragEntries = LinkedHashMap<String, DragProxyEntry>()
 
     suspend fun ensureStarted(): Int = lock.withLock {
         if (server != null && boundPort > 0) return boundPort
@@ -87,26 +97,27 @@ class LocalStreamProxy(
                 }
 
                 routing {
-                    val proxyHandler: suspend (ApplicationCall) -> Unit = { call ->
+                    suspend fun proxyRequest(
+                        call: ApplicationCall,
+                        deviceId: String?,
+                        path: String?,
+                        fallbackTargetUrl: String,
+                        authParam: String?,
+                        contentDispositionFileName: String? = null
+                    ) {
                         _activeStreamsCount.update { it + 1 }
                         try {
-                            val deviceId = call.request.queryParameters["deviceId"]
-                            val path = call.request.queryParameters["path"]
-
                             var targetUrl = if (!deviceId.isNullOrBlank() && !path.isNullOrBlank() && repository != null) {
                                 repository.getDownloadUrl(deviceId, path)
                             } else ""
 
                             if (targetUrl.isBlank()) {
-                                targetUrl = call.request.queryParameters["target"]
-                                    ?: call.request.queryParameters["url"]
-                                    ?: ""
+                                targetUrl = fallbackTargetUrl
                             }
 
                             if (targetUrl.isBlank()) {
                                 call.respond(HttpStatusCode.BadRequest, "Missing target URL or deviceId/path")
                             } else {
-                                val authParam = call.request.queryParameters["auth"]
                                 val rangeHeader = call.request.header(HttpHeaders.Range)
                                 val userAgentHeader = call.request.header(HttpHeaders.UserAgent)
 
@@ -140,6 +151,13 @@ class LocalStreamProxy(
                                         if (!contentRange.isNullOrBlank()) call.response.header(HttpHeaders.ContentRange, contentRange)
                                         call.response.header(HttpHeaders.AcceptRanges, acceptRanges ?: "bytes")
                                         if (!lastModified.isNullOrBlank()) call.response.header(HttpHeaders.LastModified, lastModified)
+                                        if (!contentDispositionFileName.isNullOrBlank()) {
+                                            val safeName = contentDispositionFileName.replace("\"", "")
+                                            call.response.header(
+                                                HttpHeaders.ContentDisposition,
+                                                "attachment; filename=\"$safeName\""
+                                            )
+                                        }
 
                                         if (!isHead && (status.isSuccess() || status == HttpStatusCode.PartialContent)) {
                                             val channel = response.bodyAsChannel()
@@ -181,8 +199,42 @@ class LocalStreamProxy(
                         }
                     }
 
+                    val proxyHandler: suspend (ApplicationCall) -> Unit = { call ->
+                        proxyRequest(
+                            call = call,
+                            deviceId = call.request.queryParameters["deviceId"],
+                            path = call.request.queryParameters["path"],
+                            fallbackTargetUrl = call.request.queryParameters["target"]
+                                ?: call.request.queryParameters["url"]
+                                ?: "",
+                            authParam = call.request.queryParameters["auth"]
+                        )
+                    }
+
+                    val dragHandler: suspend (ApplicationCall) -> Unit = { call ->
+                        val token = call.parameters["token"]
+                        val entry = if (!token.isNullOrBlank()) {
+                            dragLock.withLock { dragEntries[token] }
+                        } else null
+
+                        if (entry == null) {
+                            call.respond(HttpStatusCode.NotFound, "Expired or unknown drag token")
+                        } else {
+                            proxyRequest(
+                                call = call,
+                                deviceId = entry.deviceId,
+                                path = entry.path,
+                                fallbackTargetUrl = entry.downloadUrl,
+                                authParam = null,
+                                contentDispositionFileName = entry.fileName
+                            )
+                        }
+                    }
+
                     get("/stream/{fileName...}") { proxyHandler(call) }
                     head("/stream/{fileName...}") { proxyHandler(call) }
+                    get("/drag/{token}/{fileName...}") { dragHandler(call) }
+                    head("/drag/{token}/{fileName...}") { dragHandler(call) }
                     get("/proxy") { proxyHandler(call) }
                     head("/proxy") { proxyHandler(call) }
                 }
@@ -235,6 +287,31 @@ class LocalStreamProxy(
         }
         val queryString = queryParams.joinToString("&")
         return "http://127.0.0.1:$port/stream/$encodedFileName?$queryString"
+    }
+
+    suspend fun getDragOutUrl(
+        downloadUrl: String,
+        fileName: String,
+        deviceId: String? = null,
+        path: String? = null
+    ): String {
+        val port = ensureStarted()
+        val token = generateUuid()
+        val cleanFileName = PathUtils.normalizePath(fileName).removePrefix("/")
+        dragLock.withLock {
+            dragEntries[token] = DragProxyEntry(
+                downloadUrl = downloadUrl,
+                fileName = cleanFileName,
+                deviceId = deviceId,
+                path = path
+            )
+            while (dragEntries.size > 32) {
+                val oldestKey = dragEntries.entries.firstOrNull()?.key ?: break
+                dragEntries.remove(oldestKey)
+            }
+        }
+        val encodedFileName = cleanFileName.encodeURLPath()
+        return "http://127.0.0.1:$port/drag/$token/$encodedFileName"
     }
 
     suspend fun stop() = lock.withLock {

@@ -62,6 +62,7 @@ class FileTransferManager(
     private var currentDownloadDestinationDirectory: okio.Path? = null
     private var currentDownloadDestinationPath: okio.Path? = null
     private var currentDownloadOnSuccess: ((savedPath: okio.Path) -> Unit)? = null
+    private var currentDownloadOnCancel: (() -> Unit)? = null
 
     private var currentUploadDevice: RemoteTargetDevice? = null
     private var currentUploadParentPath: String = "/"
@@ -113,6 +114,7 @@ class FileTransferManager(
         currentDownloadDestinationDirectory = null
         currentDownloadDestinationPath = null
         currentDownloadOnSuccess = null
+        currentDownloadOnCancel = null
         currentUploadDevice = null
         currentUploadParentPath = "/"
         currentUploadSources = emptyList()
@@ -204,7 +206,8 @@ class FileTransferManager(
         destinationDirectory: okio.Path? = null,
         destinationPath: okio.Path? = null,
         isRetry: Boolean = false,
-        onSuccess: ((savedPath: okio.Path) -> Unit)? = null
+        onSuccess: ((savedPath: okio.Path) -> Unit)? = null,
+        onCancel: (() -> Unit)? = null
     ) {
         managerScope.launch {
             mutex.withLock {
@@ -220,13 +223,16 @@ class FileTransferManager(
                 logger.d { "startDownload: old job cancelled and joined" }
 
                 if (!isRetry) {
+                    val previousCancel = currentDownloadOnCancel
                     clearState()
+                    previousCancel?.invoke()
                     currentDownloadDestinationDirectory = destinationDirectory
                     currentDownloadDestinationPath = destinationPath ?: run {
                         val dir = destinationDirectory ?: platformFileHandler.getDefaultDownloadDirectory()
                         PathUtils.generateUniqueDestinationPath(dir, file.name)
                     }
                     currentDownloadOnSuccess = onSuccess
+                    currentDownloadOnCancel = onCancel
                 }
                 deviceResolver?.registerManualDevice(device)
                 currentDownloadDevice = device
@@ -331,7 +337,9 @@ class FileTransferManager(
                 oldJob?.cancelAndJoin()
 
                 if (!isRetry) {
+                    val previousCancel = currentDownloadOnCancel
                     clearState()
+                    previousCancel?.invoke()
                     currentUploadOnSuccess = onSuccess
                 }
                 deviceResolver?.registerManualDevice(device)
@@ -452,10 +460,12 @@ class FileTransferManager(
                     repository.cleanupPartialDownload(destPath)
                 }
 
+                val cancelCallback = currentDownloadOnCancel
                 clearState()
 
                 _transferProgress.value = null
                 fileTransferController.stopTransferService()
+                cancelCallback?.invoke()
                 logger.d { "cancelTransfer completed" }
             }
         }
