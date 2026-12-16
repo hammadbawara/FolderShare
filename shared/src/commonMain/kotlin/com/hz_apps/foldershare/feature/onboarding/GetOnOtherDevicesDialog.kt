@@ -3,6 +3,7 @@ package com.hz_apps.foldershare.feature.onboarding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,13 +17,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,8 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.hz_apps.foldershare.core.util.AppLinks
@@ -56,6 +62,7 @@ fun GetOnOtherDevicesDialog(
 ) {
     val isTv = remember { getPlatform().isTv }
     val clipboard = LocalClipboard.current
+    val uriHandler = LocalUriHandler.current
     val coroutineScope = rememberCoroutineScope()
     var copiedFeedback by remember { mutableStateOf(false) }
 
@@ -63,7 +70,7 @@ fun GetOnOtherDevicesDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
-            .widthIn(max = 560.dp)
+            .widthIn(max = 500.dp)
             .fillMaxWidth(0.92f),
         title = {
             Text(
@@ -87,6 +94,16 @@ fun GetOnOtherDevicesDialog(
                     DownloadOnOtherDevicesContent(
                         isTv = isTv,
                         copiedFeedback = copiedFeedback,
+                        onOpenUrl = {
+                            try {
+                                uriHandler.openUri(AppLinks.DOWNLOAD_URL)
+                            } catch (_: Exception) {
+                                coroutineScope.launch {
+                                    setClipboardText(clipboard, AppLinks.DOWNLOAD_URL)
+                                    copiedFeedback = true
+                                }
+                            }
+                        },
                         onCopyUrl = {
                             coroutineScope.launch {
                                 setClipboardText(clipboard, AppLinks.DOWNLOAD_URL)
@@ -121,6 +138,7 @@ fun GetOnOtherDevicesDialog(
 fun DownloadOnOtherDevicesContent(
     isTv: Boolean,
     copiedFeedback: Boolean,
+    onOpenUrl: () -> Unit,
     onCopyUrl: () -> Unit
 ) {
     Column(
@@ -128,11 +146,7 @@ fun DownloadOnOtherDevicesContent(
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
-            text = if (isTv) {
-                "Scan with your Android Phone camera or visit the website on your Windows / Linux PC to install Folder Share:"
-            } else {
-                "Install Folder Share on your other devices (Android TV, Android Mobile, Windows, or Linux):"
-            },
+            text = "Available on Android, Android TV, Windows, Linux, and any web browser.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -140,114 +154,110 @@ fun DownloadOnOtherDevicesContent(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        QrCodeBox(
-            data = AppLinks.DOWNLOAD_URL,
-            size = 164.dp
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = "Download Website URL",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = AppLinks.DOWNLOAD_DISPLAY_URL,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-
-        if (!isTv) {
-            Spacer(modifier = Modifier.height(10.dp))
-            FilledTonalButton(onClick = onCopyUrl) {
-                Icon(
-                    imageVector = Icons.Default.ContentCopy,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(if (copiedFeedback) "Download Link Copied!" else "Copy Download Link")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Column(
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            PlatformDownloadRow(
-                icon = Icons.Default.PhoneAndroid,
-                title = "Android Mobile & Tablet (.apk)",
-                subtitle = "Scan the QR code above with your phone camera."
-            )
-            PlatformDownloadRow(
-                icon = Icons.Default.Computer,
-                title = "Windows (.exe / .msi / .zip) & Linux (.deb / .tar.gz)",
-                subtitle = "Open ${AppLinks.DOWNLOAD_DISPLAY_URL} in your PC browser."
-            )
-            PlatformDownloadRow(
-                icon = Icons.Default.Tv,
-                title = "Android TV (.apk — Receiver)",
-                subtitle = "Stream videos and browse folders on your TV."
-            )
-            PlatformDownloadRow(
-                icon = Icons.Default.Language,
-                title = "Any Web Browser",
-                subtitle = "Open the Share Address URL (http://...) in any browser."
+            PlatformChip(icon = Icons.Default.PhoneAndroid, label = "Android")
+            PlatformChip(icon = Icons.Default.Tv, label = "Android TV")
+            PlatformChip(icon = Icons.Default.Computer, label = "Windows & Linux")
+            PlatformChip(icon = Icons.Default.Language, label = "Web Browser")
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        QrCodeBox(
+            data = AppLinks.DOWNLOAD_URL,
+            size = 152.dp
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Surface(
+                onClick = onOpenUrl,
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = AppLinks.DOWNLOAD_DISPLAY_URL,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            textDecoration = TextDecoration.Underline
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = "Open in browser",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            if (!isTv) {
+                FilledTonalIconButton(onClick = onCopyUrl) {
+                    Icon(
+                        imageVector = if (copiedFeedback) Icons.Default.Check else Icons.Default.ContentCopy,
+                        contentDescription = if (copiedFeedback) "Link copied" else "Copy link",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        if (copiedFeedback) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Link copied to clipboard",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }
 }
 
 @Composable
-private fun PlatformDownloadRow(
+private fun PlatformChip(
     icon: ImageVector,
-    title: String,
-    subtitle: String
+    label: String
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(16.dp)
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }
