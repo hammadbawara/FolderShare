@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +58,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -80,6 +82,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hz_apps.foldershare.core.explorer.model.FileOpenOption
+import com.hz_apps.foldershare.core.transfer.IncomingShareSession
 import com.hz_apps.foldershare.feature.explorer.components.BackgroundContextMenu
 import com.hz_apps.foldershare.feature.explorer.components.BreadcrumbsBar
 import com.hz_apps.foldershare.feature.explorer.components.CreateFileDialog
@@ -110,6 +113,9 @@ fun FileExplorerScreen(
     viewModel: FileExplorerViewModel,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    pendingShare: IncomingShareSession? = null,
+    onCancelPendingShare: () -> Unit = {},
+    onPendingShareUploaded: () -> Unit = {},
     onNavigateToFolder: ((String) -> Unit)? = null,
 
 ) {
@@ -426,12 +432,32 @@ fun FileExplorerScreen(
                 )
             },
             floatingActionButton = {
-                if (!isWideLayout && uiState.isCurrentFolderWriteAllowed && !uiState.isLoading && uiState.errorMessage == null && uiState.transferProgress == null) {
+                if (pendingShare == null && !isWideLayout && uiState.isCurrentFolderWriteAllowed && !uiState.isLoading && uiState.errorMessage == null && uiState.transferProgress == null) {
                     ExplorerSpeedDialFab(
                         onUploadFile = { filePickerLauncher.launch() },
                         onCreateFolder = { viewModel.showCreateFolderDialog() },
                         onCreateFile = { viewModel.showCreateFileDialog() },
                         enabled = isCreateEnabled
+                    )
+                }
+            },
+            bottomBar = {
+                if (pendingShare != null) {
+                    CopyHereBottomBar(
+                        pendingShare = pendingShare,
+                        isLoading = uiState.isLoading,
+                        isActionLoading = uiState.isActionLoading,
+                        hasError = uiState.errorMessage != null,
+                        isTransferInProgress = uiState.transferProgress != null,
+                        isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
+                        currentPath = uiState.currentPath,
+                        onCopyHere = {
+                            viewModel.uploadFiles(
+                                localFileSources = pendingShare.files,
+                                onUploadSuccess = onPendingShareUploaded
+                            )
+                        },
+                        onCancel = onCancelPendingShare
                     )
                 }
             },
@@ -979,6 +1005,90 @@ private fun ExplorerErrorState(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Retry Connection")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CopyHereBottomBar(
+    pendingShare: IncomingShareSession,
+    isLoading: Boolean,
+    isActionLoading: Boolean,
+    hasError: Boolean,
+    isTransferInProgress: Boolean,
+    isWriteAllowed: Boolean,
+    currentPath: String,
+    onCopyHere: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isCopyEnabled = !isLoading && !isActionLoading && !hasError && !isTransferInProgress && isWriteAllowed
+    val buttonLabel = when {
+        !isWriteAllowed && currentPath == "/" -> "Open a folder to copy here"
+        !isWriteAllowed -> "Folder is Read-Only"
+        else -> "Copy Here"
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 8.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FileUpload,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Ready to copy: ${pendingShare.summaryLabel}",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onCancel) {
+                        Text("Cancel")
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onCopyHere,
+                    enabled = isCopyEnabled,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                ) {
+                    Icon(
+                        imageVector = if (!isWriteAllowed) Icons.Default.Lock else Icons.Default.FileUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = buttonLabel,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

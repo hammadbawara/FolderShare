@@ -432,7 +432,8 @@ class FileExplorerViewModel(
 
     fun uploadFiles(
         localFileSources: List<LocalFileSource>,
-        skippedDirectoriesCount: Int = 0
+        skippedDirectoriesCount: Int = 0,
+        onUploadSuccess: (() -> Unit)? = null
     ) {
         if (localFileSources.isEmpty()) return
         val state = _uiState.value
@@ -465,6 +466,7 @@ class FileExplorerViewModel(
                 }
                 _uiState.update { it.copy(userMessage = msg, isUserMessageError = false) }
                 refresh()
+                onUploadSuccess?.invoke()
             }
         )
     }

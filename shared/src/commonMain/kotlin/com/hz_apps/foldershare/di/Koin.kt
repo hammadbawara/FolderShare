@@ -51,6 +51,7 @@ val coreModule = module {
     single<com.hz_apps.foldershare.core.transfer.FileTransferController> { com.hz_apps.foldershare.core.transfer.createFileTransferController() }
     single<com.hz_apps.foldershare.core.transfer.FileTransferManager> { com.hz_apps.foldershare.core.transfer.FileTransferManager(get(),
         get(), get()) }
+    single<com.hz_apps.foldershare.core.transfer.IncomingShareManager> { com.hz_apps.foldershare.core.transfer.IncomingShareManager() }
     single<com.hz_apps.foldershare.core.permissions.BackgroundPermissionHandler> { com.hz_apps.foldershare.core.permissions.createBackgroundPermissionHandler() }
     single<com.hz_apps.foldershare.core.permissions.StoragePermissionHandler> { com.hz_apps.foldershare.core.permissions.createStoragePermissionHandler() }
 }

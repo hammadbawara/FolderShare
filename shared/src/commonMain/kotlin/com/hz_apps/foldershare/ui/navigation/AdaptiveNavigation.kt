@@ -27,6 +27,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.hz_apps.foldershare.core.explorer.model.RemoteTargetDevice
+import com.hz_apps.foldershare.core.transfer.IncomingShareManager
 import com.hz_apps.foldershare.feature.devices.DevicesScreen
 import com.hz_apps.foldershare.feature.devices.DevicesViewModel
 import com.hz_apps.foldershare.feature.explorer.FileExplorerScreen
@@ -40,6 +41,7 @@ import com.hz_apps.foldershare.feature.settings.SettingsViewModel
 import com.hz_apps.foldershare.feature.share.ShareScreen
 import com.hz_apps.foldershare.feature.share.ShareViewModel
 import com.hz_apps.foldershare.getPlatform
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -48,6 +50,8 @@ fun FolderShareAppContent() {
     val isTv = remember { getPlatform().isTv }
     val onboardingViewModel: OnboardingViewModel = koinViewModel()
     val onboardingState by onboardingViewModel.uiState.collectAsStateWithLifecycle()
+    val incomingShareManager: IncomingShareManager = koinInject()
+    val pendingShare by incomingShareManager.pendingShare.collectAsStateWithLifecycle()
 
     val topLevelRoutes = remember(isTv) {
         if (isTv) {
@@ -61,6 +65,12 @@ fun FolderShareAppContent() {
         topLevelRoutes = topLevelRoutes
     )
     val navigator = remember(navState) { Navigator(navState) }
+
+    LaunchedEffect(pendingShare?.id) {
+        if (pendingShare != null) {
+            navigator.resetTo(DevicesRoute)
+        }
+    }
 
     if (!onboardingState.isLoaded) {
         return
@@ -109,6 +119,8 @@ fun FolderShareAppContent() {
             }
             DevicesScreen(
                 viewModel = viewModel,
+                pendingShare = pendingShare,
+                onCancelPendingShare = { incomingShareManager.clearPendingShare() },
                 onDeviceClick = { device ->
                     viewModel.connectToDevice(
                         device = device,
@@ -158,6 +170,9 @@ fun FolderShareAppContent() {
             }
             FileExplorerScreen(
                 viewModel = viewModel,
+                pendingShare = pendingShare,
+                onCancelPendingShare = { incomingShareManager.clearPendingShare() },
+                onPendingShareUploaded = { incomingShareManager.clearPendingShare() },
                 onBackClick = { navigator.goBack() },
                 onNavigateToFolder = { newPath ->
                     navigator.add(
@@ -198,7 +213,7 @@ fun FolderShareAppContent() {
         )
     }
 
-    if (!isTv && currentRoute in topLevelRoutes) {
+    if (!isTv && pendingShare == null && currentRoute in topLevelRoutes) {
         NavigationSuiteScaffold(
             navigationSuiteColors = NavigationSuiteDefaults.colors(
                 navigationRailContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,

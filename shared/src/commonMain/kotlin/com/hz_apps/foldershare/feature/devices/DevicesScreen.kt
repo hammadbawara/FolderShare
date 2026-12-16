@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
@@ -49,9 +50,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hz_apps.foldershare.core.explorer.model.RemoteTargetDevice
+import com.hz_apps.foldershare.core.transfer.IncomingShareSession
 import com.hz_apps.foldershare.core.util.AppLinks
 import com.hz_apps.foldershare.feature.devices.components.ConnectingDialog
 import com.hz_apps.foldershare.feature.devices.components.ConnectionErrorDialog
@@ -71,6 +74,8 @@ import com.hz_apps.foldershare.ui.components.tvFocusContainer
 @Composable
 fun DevicesScreen(
     viewModel: DevicesViewModel,
+    pendingShare: IncomingShareSession? = null,
+    onCancelPendingShare: () -> Unit = {},
     onDeviceClick: (DeviceItem) -> Unit = {},
     onNavigateToFileExplorer: (RemoteTargetDevice, String?, String?) -> Unit = { _, _, _ -> },
     onGetOnOtherDevicesClick: () -> Unit = {},
@@ -143,11 +148,22 @@ fun DevicesScreen(
             }
         }
     ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (pendingShare != null) {
+                IncomingShareBanner(
+                    pendingShare = pendingShare,
+                    onCancel = onCancelPendingShare,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                )
+            }
 
-                AnimatedContent(
-                    targetState = uiState.devices.isEmpty(),
-                    label = "DevicesScreenContentAnimation"
-                ) { isEmpty ->
+            AnimatedContent(
+                targetState = uiState.devices.isEmpty(),
+                label = "DevicesScreenContentAnimation",
+                modifier = Modifier.weight(1f)
+            ) { isEmpty ->
                     if (isEmpty) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -284,6 +300,7 @@ fun DevicesScreen(
                         }
                     }
                 }
+        }
     }
 
     // Modal Dialogs
@@ -522,4 +539,71 @@ private fun TvCrossDeviceSetupCard() {
         }
     }
 }
+
+@Composable
+private fun IncomingShareBanner(
+    pendingShare: IncomingShareSession,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sizeSuffix = if (pendingShare.totalBytes > 0L) {
+        " (${formatShareByteCount(pendingShare.totalBytes)})"
+    } else {
+        ""
+    }
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = modifier
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.FileUpload,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Select a device to copy to",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${pendingShare.summaryLabel}$sizeSuffix",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onCancel) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Cancel share"
+                )
+            }
+        }
+    }
+}
+
+private fun formatShareByteCount(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+    val units = arrayOf("B", "KB", "MB", "GB", "TB")
+    var value = bytes.toDouble()
+    var group = 0
+    while (value >= 1024.0 && group < units.lastIndex) {
+        value /= 1024.0
+        group++
+    }
+    return if (group == 0) "$bytes B" else "${kotlin.math.round(value * 10.0) / 10.0} ${units[group]}"
+}
+
 

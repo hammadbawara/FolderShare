@@ -43,4 +43,18 @@ class Navigator(
         }
         state.topLevelRoute = route
     }
+
+    fun resetTo(route: NavRoute) {
+        if (route in state.topLevelBackStacks.keys) {
+            if (state.topLevelRoute != route) {
+                state.topLevelRoute = route
+            }
+            val currentBackstack = state.currentBackstack
+            if (currentBackstack.size > 1) {
+                currentBackstack.removeRange(1, currentBackstack.size)
+            }
+        } else {
+            set(route)
+        }
+    }
 }

@@ -974,4 +974,54 @@ class FileExplorerViewModelTest {
         assertEquals(com.hz_apps.foldershare.core.explorer.model.SortDirection.ASCENDING, viewModel.uiState.value.sortOption.direction)
         assertEquals(listOf(smallFile, largeFile), viewModel.uiState.value.files)
     }
+
+    @Test
+    fun testUploadFilesInvokesOnUploadSuccessOnlyWhenWritable() = runTest(testDispatcher) {
+        var isWritable = true
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = emptyList(),
+                    isWriteAllowed = isWritable
+                )
+            )
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice)
+        advanceUntilIdle()
+
+        val source = object : com.hz_apps.foldershare.core.explorer.model.LocalFileSource {
+            override val name = "shared.txt"
+            override val size = 5L
+            override fun openStream() = java.io.ByteArrayInputStream("hello".toByteArray())
+        }
+
+        var successCalls = 0
+        viewModel.uploadFiles(listOf(source), onUploadSuccess = { successCalls++ })
+        advanceUntilIdle()
+        assertEquals(1, successCalls)
+
+        isWritable = false
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        viewModel.uploadFiles(listOf(source), onUploadSuccess = { successCalls++ })
+        advanceUntilIdle()
+        assertEquals(1, successCalls)
+    }
 }
