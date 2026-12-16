@@ -1,19 +1,11 @@
 package com.hz_apps.foldershare.feature.explorer.components
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,9 +20,7 @@ import com.hz_apps.foldershare.ui.components.ScrollableColumn
 @Composable
 fun FilePropertiesDialog(
     file: RemoteFile,
-    downloadUrl: String,
-    onDismiss: () -> Unit,
-    onCopyLink: (String) -> Unit
+    onDismiss: () -> Unit
 ) {
     val scrollState = rememberScrollState()
 
@@ -50,33 +40,6 @@ fun FilePropertiesDialog(
                 }
                 if (file.lastModified.isNotEmpty()) {
                     PropertyRow(label = "Last Modified", value = file.lastModified)
-                }
-                
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-                
-                Text(
-                    text = "WebDAV URL",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = downloadUrl,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { onCopyLink(downloadUrl) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = null
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Copy WebDAV Link")
                 }
             }
         },
