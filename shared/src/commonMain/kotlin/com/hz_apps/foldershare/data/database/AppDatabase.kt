@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
         DeviceCredentialEntity::class,
         ClientPreferenceEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -48,13 +48,24 @@ private val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
+private val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "ALTER TABLE `client_preference` ADD COLUMN `explorerItemSize` TEXT NOT NULL DEFAULT 'MEDIUM'"
+        )
+        connection.execSQL(
+            "ALTER TABLE `client_preference` ADD COLUMN `showExplorerStatusBar` INTEGER NOT NULL DEFAULT 0"
+        )
+    }
+}
+
 fun getRoomDatabase(
     builder: RoomDatabase.Builder<AppDatabase>
 ): AppDatabase {
     return builder
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
-        .addMigrations(MIGRATION_5_6, MIGRATION_6_7)
+        .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
         .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 }

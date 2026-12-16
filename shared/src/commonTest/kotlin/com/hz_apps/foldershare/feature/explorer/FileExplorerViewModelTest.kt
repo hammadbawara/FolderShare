@@ -1024,4 +1024,67 @@ class FileExplorerViewModelTest {
         advanceUntilIdle()
         assertEquals(1, successCalls)
     }
+
+    @Test
+    fun testItemSizeAndStatusBarPreferencesPersist() = runTest(testDispatcher) {
+        val repo = FakeRemoteFileRepository()
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val prefFlow = MutableStateFlow<com.hz_apps.foldershare.data.database.ClientPreferenceEntity?>(
+            com.hz_apps.foldershare.data.database.ClientPreferenceEntity(
+                explorerItemSize = "SMALL",
+                showExplorerStatusBar = true
+            )
+        )
+        val fakeClientPreferenceDao = object : com.hz_apps.foldershare.data.database.ClientPreferenceDao {
+            override fun getClientPreferenceFlow() = prefFlow
+            override suspend fun getClientPreference() = prefFlow.value
+            override suspend fun insertOrUpdateClientPreference(
+                preference: com.hz_apps.foldershare.data.database.ClientPreferenceEntity
+            ) {
+                prefFlow.value = preference
+            }
+        }
+
+        val defaultViewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.FileItemSize.MEDIUM, defaultViewModel.uiState.value.fileItemSize)
+        assertEquals(false, defaultViewModel.uiState.value.showStatusBar)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager,
+            clientPreferenceDao = fakeClientPreferenceDao
+        )
+        advanceUntilIdle()
+
+        // Restored from DAO
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.FileItemSize.SMALL, viewModel.uiState.value.fileItemSize)
+        assertEquals(true, viewModel.uiState.value.showStatusBar)
+
+        // Updated and persisted
+        viewModel.updateFileItemSize(com.hz_apps.foldershare.core.explorer.model.FileItemSize.LARGE)
+        viewModel.toggleShowStatusBar()
+        advanceUntilIdle()
+
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.FileItemSize.LARGE, viewModel.uiState.value.fileItemSize)
+        assertEquals(false, viewModel.uiState.value.showStatusBar)
+        assertEquals("LARGE", fakeClientPreferenceDao.getClientPreference()?.explorerItemSize)
+        assertEquals(false, fakeClientPreferenceDao.getClientPreference()?.showExplorerStatusBar)
+
+        // Preserved across setTargetDevice
+        viewModel.setTargetDevice(testDevice)
+        advanceUntilIdle()
+        assertEquals(com.hz_apps.foldershare.core.explorer.model.FileItemSize.LARGE, viewModel.uiState.value.fileItemSize)
+        assertEquals(false, viewModel.uiState.value.showStatusBar)
+    }
 }

@@ -3,6 +3,7 @@ package com.hz_apps.foldershare.feature.explorer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hz_apps.foldershare.core.discovery.DeviceResolver
+import com.hz_apps.foldershare.core.explorer.model.FileItemSize
 import com.hz_apps.foldershare.core.explorer.model.FileSortOption
 import com.hz_apps.foldershare.core.explorer.model.LocalFileSource
 import com.hz_apps.foldershare.core.explorer.model.RemoteFile
@@ -57,7 +58,9 @@ data class FileExplorerUiState(
     val showCreateFileDialog: Boolean = false,
     val showSortDialog: Boolean = false,
     val isTransferShowMoreExpanded: Boolean = false,
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    val fileItemSize: FileItemSize = FileItemSize.MEDIUM,
+    val showStatusBar: Boolean = false
 ) {
     val saveProgress: FileTransferProgress? get() = transferProgress
     val folderCount: Int get() = files.count { it.isDirectory }
@@ -91,7 +94,13 @@ class FileExplorerViewModel(
         viewModelScope.launch {
             clientPreferenceDao?.getClientPreferenceFlow()?.collect { pref ->
                 if (pref != null) {
-                    _uiState.update { it.copy(isTransferShowMoreExpanded = pref.isTransferShowMoreExpanded) }
+                    _uiState.update {
+                        it.copy(
+                            isTransferShowMoreExpanded = pref.isTransferShowMoreExpanded,
+                            fileItemSize = FileItemSize.fromStorageValue(pref.explorerItemSize),
+                            showStatusBar = pref.showExplorerStatusBar
+                        )
+                    }
                 }
             }
         }
@@ -105,7 +114,9 @@ class FileExplorerViewModel(
                 device = device,
                 currentPath = initialPath,
                 pathSegments = PathUtils.buildPathSegments(initialPath),
-                isTransferShowMoreExpanded = prev.isTransferShowMoreExpanded
+                isTransferShowMoreExpanded = prev.isTransferShowMoreExpanded,
+                fileItemSize = prev.fileItemSize,
+                showStatusBar = prev.showStatusBar
             )
         }
 
@@ -707,6 +718,27 @@ class FileExplorerViewModel(
             val current = clientPreferenceDao?.getClientPreference() ?: ClientPreferenceEntity()
             clientPreferenceDao?.insertOrUpdateClientPreference(
                 current.copy(isTransferShowMoreExpanded = expanded)
+            )
+        }
+    }
+
+    fun updateFileItemSize(size: FileItemSize) {
+        _uiState.update { it.copy(fileItemSize = size) }
+        viewModelScope.launch {
+            val current = clientPreferenceDao?.getClientPreference() ?: ClientPreferenceEntity()
+            clientPreferenceDao?.insertOrUpdateClientPreference(
+                current.copy(explorerItemSize = size.name)
+            )
+        }
+    }
+
+    fun toggleShowStatusBar() {
+        val nextValue = !_uiState.value.showStatusBar
+        _uiState.update { it.copy(showStatusBar = nextValue) }
+        viewModelScope.launch {
+            val current = clientPreferenceDao?.getClientPreference() ?: ClientPreferenceEntity()
+            clientPreferenceDao?.insertOrUpdateClientPreference(
+                current.copy(showExplorerStatusBar = nextValue)
             )
         }
     }

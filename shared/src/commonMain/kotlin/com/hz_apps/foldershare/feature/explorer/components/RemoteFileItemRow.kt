@@ -44,7 +44,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -67,6 +66,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.hz_apps.foldershare.core.explorer.model.FileItemSize
 import com.hz_apps.foldershare.core.explorer.model.RemoteFile
 import com.hz_apps.foldershare.feature.explorer.FileDragOutCallbacks
 import com.hz_apps.foldershare.feature.explorer.fileDragSource
@@ -86,6 +87,7 @@ fun RemoteFileItemRow(
     isLastItem: Boolean = false,
     isWriteAllowed: Boolean = true,
     isWideLayout: Boolean = false,
+    itemSize: FileItemSize = FileItemSize.MEDIUM,
     focusRequester: FocusRequester = remember { FocusRequester() },
     onFocused: (() -> Unit)? = null,
     dragOutCallbacks: FileDragOutCallbacks? = null,
@@ -246,17 +248,48 @@ fun RemoteFileItemRow(
                             }
                             .padding(
                                 start = 8.dp,
-                                top = if (isWideLayout) 8.dp else 12.dp,
-                                bottom = if (isWideLayout) 8.dp else 12.dp,
+                                top = when (itemSize) {
+                                    FileItemSize.SMALL -> 6.dp
+                                    FileItemSize.MEDIUM -> 10.dp
+                                    FileItemSize.LARGE -> 14.dp
+                                },
+                                bottom = when (itemSize) {
+                                    FileItemSize.SMALL -> 6.dp
+                                    FileItemSize.MEDIUM -> 10.dp
+                                    FileItemSize.LARGE -> 14.dp
+                                },
                                 end = 8.dp
                             ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val badgeSize = if (isWideLayout) 36.dp else 40.dp
-                        val iconSize = if (isWideLayout) 20.dp else 22.dp
+                        val badgeSize = when (itemSize) {
+                            FileItemSize.SMALL -> 34.dp
+                            FileItemSize.MEDIUM -> 44.dp
+                            FileItemSize.LARGE -> 54.dp
+                        }
+                        val iconSize = when (itemSize) {
+                            FileItemSize.SMALL -> 18.dp
+                            FileItemSize.MEDIUM -> 24.dp
+                            FileItemSize.LARGE -> 28.dp
+                        }
+                        val badgeCorner = when (itemSize) {
+                            FileItemSize.SMALL -> 8.dp
+                            FileItemSize.MEDIUM -> 10.dp
+                            FileItemSize.LARGE -> 12.dp
+                        }
+                        val iconGap = when (itemSize) {
+                            FileItemSize.SMALL -> 12.dp
+                            FileItemSize.MEDIUM -> 14.dp
+                            FileItemSize.LARGE -> 16.dp
+                        }
+                        val titleBaseStyle = when (itemSize) {
+                            FileItemSize.SMALL -> MaterialTheme.typography.bodyMedium
+                            FileItemSize.MEDIUM -> MaterialTheme.typography.bodyLarge
+                            FileItemSize.LARGE -> MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp)
+                        }
 
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(badgeCorner),
                             color = iconTint.copy(alpha = 0.15f),
                             modifier = Modifier.size(badgeSize)
                         ) {
@@ -270,12 +303,12 @@ fun RemoteFileItemRow(
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(if (isWideLayout) 12.dp else 16.dp))
+                        Spacer(modifier = Modifier.width(iconGap))
 
                         if (isWideLayout) {
                             Text(
                                 text = file.name,
-                                style = MaterialTheme.typography.bodyMedium.copy(
+                                style = titleBaseStyle.copy(
                                     fontWeight = if (file.isDirectory) FontWeight.SemiBold else FontWeight.Normal
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -287,27 +320,27 @@ fun RemoteFileItemRow(
                             Spacer(modifier = Modifier.width(12.dp))
 
                             Text(
-                                text = if (file.isDirectory || file.lastModified.isEmpty()) "—" else file.lastModified,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = if (file.isDirectory || file.lastModified.isEmpty()) "" else file.lastModified,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.width(160.dp)
+                                modifier = Modifier.width(132.dp)
                             )
 
                             Text(
-                                text = if (file.isDirectory) "—" else file.formattedSize,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = if (file.isDirectory) "" else file.formattedSize,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                 maxLines = 1,
                                 textAlign = TextAlign.End,
-                                modifier = Modifier.width(96.dp)
+                                modifier = Modifier.width(72.dp)
                             )
                         } else {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = file.name,
-                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                    style = titleBaseStyle.copy(
                                         fontWeight = if (file.isDirectory) FontWeight.SemiBold else FontWeight.Normal
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -325,8 +358,8 @@ fun RemoteFileItemRow(
 
                                     Text(
                                         text = details.joinToString(" • "),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -335,34 +368,8 @@ fun RemoteFileItemRow(
                         }
                     }
 
-                    // Action buttons (Quick Download on wide hover + Three-dot menu button)
-                    Row(
-                        modifier = Modifier
-                            .then(if (isWideLayout) Modifier.width(76.dp) else Modifier)
-                            .padding(end = 4.dp),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (isWideLayout && !file.isDirectory) {
-                            val showQuickDownload = isRowHovered || isRowFocused || isMenuHovered || isMenuFocused
-                            IconButton(
-                                onClick = onSaveToDevice,
-                                enabled = showQuickDownload,
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .alpha(if (showQuickDownload) 1f else 0f)
-                                    .focusProperties { canFocus = false }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Download,
-                                    contentDescription = "Save ${file.name} to device",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-
-                        Box {
+                    // Three-dot menu button (Android, Desktop, and TV D-pad navigable via Left/Right)
+                    Box(modifier = Modifier.padding(end = 4.dp)) {
                         IconButton(
                             onClick = { showButtonMenu = true },
                             interactionSource = menuInteractionSource,
@@ -434,7 +441,6 @@ fun RemoteFileItemRow(
                                 onProperties = onProperties,
                                 isWriteAllowed = isWriteAllowed
                             )
-                        }
                         }
                     }
                 }

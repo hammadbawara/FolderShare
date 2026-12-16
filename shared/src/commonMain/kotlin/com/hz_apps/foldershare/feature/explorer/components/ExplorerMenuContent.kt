@@ -6,12 +6,15 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.hz_apps.foldershare.core.explorer.model.FileItemSize
 import com.hz_apps.foldershare.core.explorer.model.FileSortOption
 import com.hz_apps.foldershare.core.explorer.model.SortDirection
 import com.hz_apps.foldershare.core.explorer.model.SortField
@@ -28,7 +31,11 @@ fun CascadingMenuScope.ExplorerMenuContent(
     onCreateFile: () -> Unit,
     isWriteAllowed: Boolean = true,
     isUploadEnabled: Boolean = true,
-    isCreateEnabled: Boolean = true
+    isCreateEnabled: Boolean = true,
+    fileItemSize: FileItemSize = FileItemSize.MEDIUM,
+    onUpdateFileItemSize: (FileItemSize) -> Unit = {},
+    showStatusBar: Boolean = false,
+    onToggleShowStatusBar: () -> Unit = {}
 ) {
     // 1. Refresh
     MenuItem(
@@ -54,6 +61,41 @@ fun CascadingMenuScope.ExplorerMenuContent(
             }
         },
         onClick = onToggleShowHiddenFiles
+    )
+
+    // 2b. Toggle Bottom Status Bar
+    MenuItem(
+        text = {
+            Text(if (showStatusBar) "Hide Status Bar" else "Show Status Bar")
+        },
+        leadingIcon = {
+            Icon(Icons.Default.Info, contentDescription = null)
+        },
+        trailingIcon = {
+            if (showStatusBar) {
+                Icon(Icons.Default.Check, contentDescription = null)
+            }
+        },
+        onClick = onToggleShowStatusBar
+    )
+
+    // 2c. Item Size (Cascading Submenu)
+    MenuItem(
+        text = { Text("Item Size") },
+        leadingIcon = { Icon(Icons.Default.FormatSize, contentDescription = null) },
+        subMenus = {
+            FileItemSize.entries.forEach { sizeOption ->
+                MenuItem(
+                    text = { Text(sizeOption.label) },
+                    trailingIcon = {
+                        if (fileItemSize == sizeOption) {
+                            Icon(Icons.Default.Check, contentDescription = null)
+                        }
+                    },
+                    onClick = { onUpdateFileItemSize(sizeOption) }
+                )
+            }
+        }
     )
 
     // 3. Sort By Options (Cascading Submenu!)

@@ -42,11 +42,11 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +59,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -70,6 +71,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -127,7 +130,7 @@ fun FileExplorerScreen(
     var backgroundMenuOffset by remember { mutableStateOf(DpOffset.Zero) }
     var showTopBarMenu by remember { mutableStateOf(false) }
     var showNewMenu by remember { mutableStateOf(false) }
-    var isCompactSearchVisible by remember { mutableStateOf(false) }
+    var isSearchExpanded by remember { mutableStateOf(false) }
     var activeSnackbarIsError by remember { mutableStateOf(false) }
     var isDraggingOver by remember { mutableStateOf(false) }
 
@@ -149,7 +152,7 @@ fun FileExplorerScreen(
     val listState = rememberLazyListState()
 
     LaunchedEffect(uiState.currentPath) {
-        isCompactSearchVisible = false
+        isSearchExpanded = false
     }
 
     LaunchedEffect(uiState.currentPath, uiState.files) {
@@ -177,6 +180,10 @@ fun FileExplorerScreen(
             isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
             isUploadEnabled = isUploadEnabled,
             isCreateEnabled = isCreateEnabled,
+            fileItemSize = uiState.fileItemSize,
+            onUpdateFileItemSize = { size -> viewModel.updateFileItemSize(size) },
+            showStatusBar = uiState.showStatusBar,
+            onToggleShowStatusBar = { viewModel.toggleShowStatusBar() },
             offset = offset
         )
     }
@@ -186,8 +193,8 @@ fun FileExplorerScreen(
             showNewMenu -> showNewMenu = false
             showTopBarMenu -> showTopBarMenu = false
             showBackgroundMenu -> showBackgroundMenu = false
-            isCompactSearchVisible || uiState.searchQuery.isNotBlank() -> {
-                isCompactSearchVisible = false
+            isSearchExpanded || uiState.searchQuery.isNotBlank() -> {
+                isSearchExpanded = false
                 viewModel.clearSearchQuery()
             }
             uiState.transferProgress != null -> viewModel.cancelTransfer()
@@ -299,14 +306,28 @@ fun FileExplorerScreen(
                     },
                     actions = {
                         if (isWideLayout) {
-                            ExplorerFilterField(
-                                query = uiState.searchQuery,
-                                onQueryChange = { viewModel.updateSearchQuery(it) },
-                                onClear = { viewModel.clearSearchQuery() },
-                                modifier = Modifier
-                                    .width(200.dp)
-                                    .padding(end = 4.dp)
-                            )
+                            if (isSearchExpanded || uiState.searchQuery.isNotEmpty()) {
+                                ExplorerFilterField(
+                                    query = uiState.searchQuery,
+                                    onQueryChange = { viewModel.updateSearchQuery(it) },
+                                    onClear = {
+                                        viewModel.clearSearchQuery()
+                                        isSearchExpanded = false
+                                    },
+                                    showCloseWhenEmpty = true,
+                                    autoFocus = true,
+                                    modifier = Modifier
+                                        .width(200.dp)
+                                        .padding(end = 4.dp)
+                                )
+                            } else {
+                                IconButton(onClick = { isSearchExpanded = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Search,
+                                        contentDescription = "Filter Files"
+                                    )
+                                }
+                            }
 
                             IconButton(
                                 onClick = { viewModel.refresh() },
@@ -320,10 +341,13 @@ fun FileExplorerScreen(
 
                             if (uiState.isCurrentFolderWriteAllowed) {
                                 Box(modifier = Modifier.padding(horizontal = 4.dp)) {
-                                    FilledTonalButton(
+                                    TextButton(
                                         onClick = { showNewMenu = true },
                                         enabled = isCreateEnabled,
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        colors = ButtonDefaults.textButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.onSurface
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                         modifier = Modifier.height(34.dp)
                                     ) {
                                         Icon(
@@ -381,17 +405,17 @@ fun FileExplorerScreen(
                         } else {
                             IconButton(
                                 onClick = {
-                                    if (isCompactSearchVisible || uiState.searchQuery.isNotEmpty()) {
-                                        isCompactSearchVisible = false
+                                    if (isSearchExpanded || uiState.searchQuery.isNotEmpty()) {
+                                        isSearchExpanded = false
                                         viewModel.clearSearchQuery()
                                     } else {
-                                        isCompactSearchVisible = true
+                                        isSearchExpanded = true
                                     }
                                 }
                             ) {
                                 Icon(
-                                    imageVector = if (isCompactSearchVisible) Icons.Default.Close else Icons.Default.Search,
-                                    contentDescription = if (isCompactSearchVisible) "Close Filter" else "Filter Files"
+                                    imageVector = if (isSearchExpanded) Icons.Default.Close else Icons.Default.Search,
+                                    contentDescription = if (isSearchExpanded) "Close Filter" else "Filter Files"
                                 )
                             }
                         }
@@ -418,7 +442,11 @@ fun FileExplorerScreen(
                                     onCreateFile = { viewModel.showCreateFileDialog() },
                                     isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
                                     isUploadEnabled = isUploadEnabled,
-                                    isCreateEnabled = isCreateEnabled
+                                    isCreateEnabled = isCreateEnabled,
+                                    fileItemSize = uiState.fileItemSize,
+                                    onUpdateFileItemSize = { size -> viewModel.updateFileItemSize(size) },
+                                    showStatusBar = uiState.showStatusBar,
+                                    onToggleShowStatusBar = { viewModel.toggleShowStatusBar() }
                                 )
                             }
                         }
@@ -520,14 +548,16 @@ fun FileExplorerScreen(
                 )
             }
 
-            if (!isWideLayout && (isCompactSearchVisible || uiState.searchQuery.isNotEmpty())) {
+            if (!isWideLayout && (isSearchExpanded || uiState.searchQuery.isNotEmpty())) {
                 ExplorerFilterField(
                     query = uiState.searchQuery,
                     onQueryChange = { viewModel.updateSearchQuery(it) },
                     onClear = {
                         viewModel.clearSearchQuery()
-                        isCompactSearchVisible = false
+                        isSearchExpanded = false
                     },
+                    showCloseWhenEmpty = true,
+                    autoFocus = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -667,7 +697,7 @@ fun FileExplorerScreen(
                                     Spacer(modifier = Modifier.height(16.dp))
                                     OutlinedButton(
                                         onClick = {
-                                            isCompactSearchVisible = false
+                                            isSearchExpanded = false
                                             viewModel.clearSearchQuery()
                                         }
                                     ) {
@@ -706,6 +736,7 @@ fun FileExplorerScreen(
                                             isFirstItem = index == 0,
                                             isLastItem = index == uiState.files.lastIndex,
                                             isWideLayout = isWideLayout,
+                                            itemSize = uiState.fileItemSize,
                                             onFocused = {
                                                 retainedFocusState.onItemFocused(file.path)
                                                 viewModel.setFocusedPath(file.path)
@@ -767,7 +798,7 @@ fun FileExplorerScreen(
                 )
             }
 
-            if (!uiState.isLoading && uiState.errorMessage == null) {
+            if (uiState.showStatusBar && !uiState.isLoading && uiState.errorMessage == null) {
                 ExplorerStatusBar(
                     folderCount = uiState.folderCount,
                     fileCount = uiState.fileCount,
@@ -861,8 +892,21 @@ private fun ExplorerFilterField(
     query: String,
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showCloseWhenEmpty: Boolean = false,
+    autoFocus: Boolean = false
 ) {
+    val focusRequester = remember { FocusRequester() }
+
+    if (autoFocus) {
+        LaunchedEffect(Unit) {
+            try {
+                focusRequester.requestFocus()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -904,11 +948,13 @@ private fun ExplorerFilterField(
                         color = MaterialTheme.colorScheme.onSurface
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (autoFocus) Modifier.focusRequester(focusRequester) else Modifier)
                 )
             }
 
-            if (query.isNotEmpty()) {
+            if (query.isNotEmpty() || showCloseWhenEmpty) {
                 Spacer(modifier = Modifier.width(4.dp))
                 IconButton(
                     onClick = onClear,

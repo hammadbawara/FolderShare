@@ -7,5 +7,7 @@ import androidx.room.PrimaryKey
 data class ClientPreferenceEntity(
     @PrimaryKey val id: Int = 1,
     val isTransferShowMoreExpanded: Boolean = false,
-    val hasCompletedOnboarding: Boolean = false
+    val hasCompletedOnboarding: Boolean = false,
+    val explorerItemSize: String = "MEDIUM",
+    val showExplorerStatusBar: Boolean = false
 )

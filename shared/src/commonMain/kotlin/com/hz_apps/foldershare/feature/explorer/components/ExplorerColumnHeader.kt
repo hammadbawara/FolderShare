@@ -97,8 +97,9 @@ fun ExplorerColumnHeader(
                     label = "MODIFIED",
                     isActive = sortOption.field == SortField.DATE,
                     direction = sortOption.direction,
+                    isMuted = true,
                     onClick = { onToggleSort(SortField.DATE) },
-                    modifier = Modifier.width(160.dp),
+                    modifier = Modifier.width(132.dp),
                     horizontalArrangement = Arrangement.Start
                 )
 
@@ -106,30 +107,17 @@ fun ExplorerColumnHeader(
                     label = "SIZE",
                     isActive = sortOption.field == SortField.SIZE,
                     direction = sortOption.direction,
+                    isMuted = true,
                     onClick = { onToggleSort(SortField.SIZE) },
-                    modifier = Modifier.width(96.dp),
+                    modifier = Modifier.width(72.dp),
                     horizontalArrangement = Arrangement.End
                 )
 
-                Row(
-                    modifier = Modifier
-                        .width(76.dp)
-                        .padding(end = 8.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "ACTIONS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
+                Spacer(modifier = Modifier.width(40.dp))
             }
 
             HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             )
         }
 
@@ -156,12 +144,13 @@ private fun SortableColumnHeader(
     direction: SortDirection,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isMuted: Boolean = false,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start
 ) {
-    val contentColor = if (isActive) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+    val contentColor = when {
+        isActive -> MaterialTheme.colorScheme.primary
+        isMuted -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Row(
