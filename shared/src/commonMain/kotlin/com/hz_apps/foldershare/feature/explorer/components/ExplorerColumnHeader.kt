@@ -80,8 +80,8 @@ fun ExplorerColumnHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
-                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SortableColumnHeader(
@@ -113,8 +113,8 @@ fun ExplorerColumnHeader(
 
                 Row(
                     modifier = Modifier
-                        .width(88.dp)
-                        .padding(end = 10.dp),
+                        .width(76.dp)
+                        .padding(end = 8.dp),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {

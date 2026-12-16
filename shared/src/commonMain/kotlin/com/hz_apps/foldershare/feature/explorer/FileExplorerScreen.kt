@@ -213,7 +213,7 @@ fun FileExplorerScreen(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWideLayout = maxWidth >= 640.dp
-        val horizontalGutter = if (isWideLayout) 28.dp else 16.dp
+        val horizontalGutter = if (isWideLayout) 16.dp else 12.dp
 
         Scaffold(
             topBar = {
@@ -749,7 +749,7 @@ fun FileExplorerScreen(
                     isFiltered = uiState.isFiltered,
                     unfilteredCount = uiState.visibleUnfilteredCount,
                     sortOption = uiState.sortOption,
-                    horizontalPadding = horizontalGutter,
+                    horizontalPadding = if (isWideLayout) 24.dp else 20.dp,
                     onRenderFolderMenu = renderFolderMenu
                 )
             }

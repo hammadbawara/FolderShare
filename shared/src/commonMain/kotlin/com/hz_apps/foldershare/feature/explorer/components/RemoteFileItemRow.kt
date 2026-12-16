@@ -164,7 +164,7 @@ fun RemoteFileItemRow(
             border = focusBorder,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (isWideLayout) 28.dp else 16.dp, vertical = 2.dp)
+                .padding(horizontal = if (isWideLayout) 16.dp else 12.dp, vertical = 2.dp)
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -245,7 +245,7 @@ fun RemoteFileItemRow(
                                 }
                             }
                             .padding(
-                                start = 16.dp,
+                                start = 8.dp,
                                 top = if (isWideLayout) 8.dp else 12.dp,
                                 bottom = if (isWideLayout) 8.dp else 12.dp,
                                 end = 8.dp
@@ -338,8 +338,8 @@ fun RemoteFileItemRow(
                     // Action buttons (Quick Download on wide hover + Three-dot menu button)
                     Row(
                         modifier = Modifier
-                            .then(if (isWideLayout) Modifier.width(88.dp) else Modifier)
-                            .padding(end = 6.dp),
+                            .then(if (isWideLayout) Modifier.width(76.dp) else Modifier)
+                            .padding(end = 4.dp),
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -367,6 +367,7 @@ fun RemoteFileItemRow(
                             onClick = { showButtonMenu = true },
                             interactionSource = menuInteractionSource,
                             modifier = Modifier
+                                .size(if (isWideLayout) 36.dp else 40.dp)
                                 .clip(CircleShape)
                                 .background(menuContainerColor)
                                 .then(
@@ -413,7 +414,8 @@ fun RemoteFileItemRow(
                             Icon(
                                 imageVector = Icons.Default.MoreVert,
                                 contentDescription = "More options for ${file.name}",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(if (isWideLayout) 20.dp else 22.dp)
                             )
                         }
 
