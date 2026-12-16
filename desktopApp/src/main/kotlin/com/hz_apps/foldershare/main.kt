@@ -15,6 +15,7 @@ import com.hz_apps.foldershare.core.proxy.LocalStreamProxy
 import com.hz_apps.foldershare.core.server.ServerManager
 import com.hz_apps.foldershare.di.initKoin
 import com.hz_apps.foldershare.ui.components.ActionProgressDialog
+import com.hz_apps.foldershare.ui.theme.FolderShareTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -76,12 +77,14 @@ fun main() {
             App()
             
             if (isShuttingDown) {
-                ActionProgressDialog(
-                    title = "Shutting Down",
-                    message = shutdownProgressText,
-                    onCancel = { },
-                    isCancellable = false
-                )
+                FolderShareTheme {
+                    ActionProgressDialog(
+                        title = "Shutting Down",
+                        message = shutdownProgressText,
+                        onCancel = { },
+                        isCancellable = false
+                    )
+                }
             }
         }
     }

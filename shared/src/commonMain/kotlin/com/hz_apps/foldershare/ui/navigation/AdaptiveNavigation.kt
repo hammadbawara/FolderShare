@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -231,7 +232,9 @@ fun FolderShareAppContent() {
             NavDisplay(
                 entries = entries,
                 onBack = { navigator.goBack() },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
                 transitionSpec = { defaultTransitionSpec },
                 popTransitionSpec = { defaultPopTransitionSpec }
             )
@@ -241,7 +244,9 @@ fun FolderShareAppContent() {
         NavDisplay(
             entries = entries,
             onBack = { navigator.goBack() },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
             transitionSpec = { defaultTransitionSpec },
             popTransitionSpec = { defaultPopTransitionSpec }
         )
