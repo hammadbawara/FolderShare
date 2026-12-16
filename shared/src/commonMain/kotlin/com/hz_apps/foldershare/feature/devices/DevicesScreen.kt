@@ -1,7 +1,6 @@
 package com.hz_apps.foldershare.feature.devices
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,14 +28,14 @@ import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.material.icons.filled.WifiTetheringOff
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -52,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -72,7 +72,6 @@ import com.hz_apps.foldershare.ui.components.rememberScrollbarAdapter
 import com.hz_apps.foldershare.ui.components.retainedFocusItem
 import com.hz_apps.foldershare.ui.components.tvFocusContainer
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DevicesScreen(
     viewModel: DevicesViewModel,
@@ -117,13 +116,15 @@ fun DevicesScreen(
                     )
                 },
                 actions = {
-                    ScanControlChip(
-                        isScanning = uiState.isSearching,
-                        onStartScan = { viewModel.startScanning() },
-                        onStopScan = { viewModel.stopScanning() }
-                    )
 
-                    Spacer(modifier = Modifier.width(4.dp))
+                    IconButton(
+                        onClick = onGetOnOtherDevicesClick
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCode2,
+                            contentDescription = "Get Folder Share on other devices"
+                        )
+                    }
 
                     IconButton(
                         onClick = { viewModel.showManualIpDialog() }
@@ -134,14 +135,14 @@ fun DevicesScreen(
                         )
                     }
 
-                    IconButton(
-                        onClick = onGetOnOtherDevicesClick
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCode2,
-                            contentDescription = "Get Folder Share on other devices"
-                        )
-                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    ScanControlChip(
+                        isScanning = uiState.isSearching,
+                        onStartScan = { viewModel.startScanning() },
+                        onStopScan = { viewModel.stopScanning() },
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
                 }
             )
         },
@@ -237,7 +238,7 @@ fun DevicesScreen(
                                             textAlign = TextAlign.Center
                                         )
                                         Spacer(modifier = Modifier.height(20.dp))
-                                        FilledTonalButton(
+                                        OutlinedButton(
                                             onClick = { viewModel.startScanning() }
                                         ) {
                                             Icon(
@@ -376,28 +377,12 @@ private fun ScanControlChip(
     onStopScan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val containerColor by animateColorAsState(
-        targetValue = if (isScanning) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
-        },
-        label = "ScanChipContainerColor"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (isScanning) {
-            MaterialTheme.colorScheme.onSecondaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "ScanChipContentColor"
-    )
-
     Surface(
         onClick = if (isScanning) onStopScan else onStartScan,
         shape = RoundedCornerShape(18.dp),
-        color = containerColor,
-        contentColor = contentColor,
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        border = ButtonDefaults.outlinedButtonBorder(enabled = true),
         modifier = modifier.height(36.dp)
     ) {
         AnimatedContent(
@@ -412,7 +397,7 @@ private fun ScanControlChip(
                     CircularProgressIndicator(
                         modifier = Modifier.size(14.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = LocalContentColor.current
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -425,7 +410,7 @@ private fun ScanControlChip(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Stop scanning",
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
+                        tint = LocalContentColor.current.copy(alpha = 0.7f)
                     )
                 } else {
                     Icon(
