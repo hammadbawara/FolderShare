@@ -1,6 +1,8 @@
 package com.hz_apps.foldershare.feature.explorer.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -23,10 +26,12 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,10 +43,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -57,6 +65,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.hz_apps.foldershare.core.explorer.model.RemoteFile
+import com.hz_apps.foldershare.feature.explorer.FileDragOutCallbacks
+import com.hz_apps.foldershare.feature.explorer.fileDragSource
 import com.hz_apps.foldershare.ui.components.AppFocusDefaults
 
 @Composable
@@ -74,109 +84,70 @@ fun RemoteFileItemRow(
     isWriteAllowed: Boolean = true,
     focusRequester: FocusRequester = remember { FocusRequester() },
     onFocused: (() -> Unit)? = null,
+    dragOutCallbacks: FileDragOutCallbacks? = null,
 ) {
     val icon = getFileIcon(file)
     val iconTint = getFileIconTint(file)
-    var showContextMenu by remember { mutableStateOf(false) }
+    var showRowContextMenu by remember { mutableStateOf(false) }
+    var showButtonMenu by remember { mutableStateOf(false) }
     var contextMenuOffset by remember { mutableStateOf(DpOffset.Zero) }
-    var isFocused by remember { mutableStateOf(false) }
+    var isRowFocused by remember { mutableStateOf(false) }
+    var isMenuFocused by remember { mutableStateOf(false) }
 
-    val interactionSource = remember { MutableInteractionSource() }
-    val isHovered by interactionSource.collectIsHoveredAsState()
+    val rowInteractionSource = remember { MutableInteractionSource() }
+    val menuInteractionSource = remember { MutableInteractionSource() }
+    val isRowHovered by rowInteractionSource.collectIsHoveredAsState()
+    val isMenuHovered by menuInteractionSource.collectIsHoveredAsState()
+    val menuButtonFocusRequester = remember { FocusRequester() }
 
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val currentOnOpen by rememberUpdatedState(onOpen)
     val currentOnFocused by rememberUpdatedState(onFocused)
-    val currentOnContextMenu by rememberUpdatedState { offset: DpOffset ->
+    val currentOnRowContextMenu by rememberUpdatedState { offset: DpOffset ->
         contextMenuOffset = offset
-        showContextMenu = true
+        showRowContextMenu = true
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester)
-            .onFocusChanged { state ->
-                isFocused = state.isFocused
-                if (state.isFocused) {
-                    currentOnFocused?.invoke()
-                }
-            }
-            .focusable(interactionSource = interactionSource)
-            .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
-                    when (event.key) {
-                        Key.DirectionUp -> {
-                            if (isFirstItem) {
-                                false
-                            } else {
-                                focusManager.moveFocus(FocusDirection.Up)
-                            }
-                        }
-                        Key.DirectionDown -> {
-                            if (isLastItem) {
-                                false
-                            } else {
-                                focusManager.moveFocus(FocusDirection.Down)
-                            }
-                        }
-                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                            currentOnOpen()
-                            true
-                        }
-                        else -> false
-                    }
-                } else {
-                    false
-                }
-            }
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = {
-                        try { focusRequester.requestFocus() } catch (e: Exception) {}
-                        currentOnOpen()
-                    },
-                    onLongPress = { offset ->
-                        try { focusRequester.requestFocus() } catch (e: Exception) {}
-                        val xDp = with(density) { offset.x.toDp() }
-                        val yDp = with(density) { offset.y.toDp() }
-                        currentOnContextMenu(DpOffset(xDp, yDp))
-                    }
-                )
-            }
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                            val change = event.changes.firstOrNull()
-                            if (change != null && !change.isConsumed) {
-                                change.consume()
-                                try { focusRequester.requestFocus() } catch (e: Exception) {}
-                                val xDp = with(density) { change.position.x.toDp() }
-                                val yDp = with(density) { change.position.y.toDp() }
-                                currentOnContextMenu(DpOffset(xDp, yDp))
-                            }
-                        }
-                    }
-                }
-            }
-    ) {
-        val containerColor by animateColorAsState(
-            targetValue = AppFocusDefaults.containerColor(
-                isFocused = isFocused,
-                isHovered = isHovered,
-                restingColor = MaterialTheme.colorScheme.surface
-            ),
-            label = "RemoteFileRowBg"
-        )
-        val focusBorder = AppFocusDefaults.border(
-            isFocused = isFocused,
-            isHovered = isHovered,
-            restingBorder = null
-        )
+    val containerColor by animateColorAsState(
+        targetValue = AppFocusDefaults.containerColor(
+            isFocused = isRowFocused,
+            isHovered = isRowHovered,
+            restingColor = MaterialTheme.colorScheme.surface
+        ),
+        label = "RemoteFileRowBg"
+    )
+    val focusBorder = AppFocusDefaults.border(
+        isFocused = isRowFocused,
+        isHovered = isRowHovered,
+        restingBorder = null
+    )
 
+    val menuContainerColor by animateColorAsState(
+        targetValue = AppFocusDefaults.containerColor(
+            isFocused = isMenuFocused,
+            isHovered = isMenuHovered,
+            restingColor = Color.Transparent
+        ),
+        label = "RemoteFileMenuBg"
+    )
+    val menuBorder = AppFocusDefaults.border(
+        isFocused = isMenuFocused,
+        isHovered = isMenuHovered,
+        restingBorder = null
+    )
+
+    val dragModifier = if (!file.isDirectory && dragOutCallbacks != null) {
+        Modifier.fileDragSource(
+            file = file,
+            enabled = true,
+            callbacks = dragOutCallbacks
+        )
+    } else {
+        Modifier
+    }
+
+    Box(modifier = modifier.fillMaxWidth()) {
         Surface(
             color = containerColor,
             shape = MaterialTheme.shapes.medium,
@@ -184,79 +155,222 @@ fun RemoteFileItemRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 2.dp)
-                .hoverable(interactionSource)
         ) {
-
             Box(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = iconTint.copy(alpha = 0.15f),
-                        modifier = Modifier.size(40.dp)
+                    // Main focusable/clickable/draggable file area
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(focusRequester)
+                            .focusProperties {
+                                right = menuButtonFocusRequester
+                            }
+                            .onFocusChanged { state ->
+                                isRowFocused = state.isFocused
+                                if (state.isFocused) {
+                                    currentOnFocused?.invoke()
+                                }
+                            }
+                            .focusable(interactionSource = rowInteractionSource)
+                            .hoverable(rowInteractionSource)
+                            .onKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyDown) {
+                                    when (event.key) {
+                                        Key.DirectionUp -> {
+                                            if (isFirstItem) false else focusManager.moveFocus(FocusDirection.Up)
+                                        }
+                                        Key.DirectionDown -> {
+                                            if (isLastItem) false else focusManager.moveFocus(FocusDirection.Down)
+                                        }
+                                        Key.DirectionRight -> {
+                                            try {
+                                                menuButtonFocusRequester.requestFocus()
+                                                true
+                                            } catch (_: Exception) {
+                                                false
+                                            }
+                                        }
+                                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
+                                            currentOnOpen()
+                                            true
+                                        }
+                                        else -> false
+                                    }
+                                } else {
+                                    false
+                                }
+                            }
+                            .then(dragModifier)
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = {
+                                        try { focusRequester.requestFocus() } catch (_: Exception) {}
+                                        currentOnOpen()
+                                    }
+                                )
+                            }
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                                            val change = event.changes.firstOrNull()
+                                            if (change != null && !change.isConsumed) {
+                                                change.consume()
+                                                try { focusRequester.requestFocus() } catch (_: Exception) {}
+                                                val xDp = with(density) { change.position.x.toDp() }
+                                                val yDp = with(density) { change.position.y.toDp() }
+                                                currentOnRowContextMenu(DpOffset(xDp, yDp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = iconTint,
-                                modifier = Modifier.size(22.dp)
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = iconTint.copy(alpha = 0.15f),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = iconTint,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = file.name,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontWeight = if (file.isDirectory) FontWeight.SemiBold else FontWeight.Normal
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            Spacer(modifier = Modifier.height(2.dp))
+
+                            val subtitleText = if (file.isDirectory) {
+                                "Folder"
+                            } else {
+                                val details = mutableListOf(file.formattedSize)
+                                if (file.lastModified.isNotEmpty()) {
+                                    details.add(file.lastModified)
+                                }
+                                details.joinToString(" • ")
+                            }
+
+                            Text(
+                                text = subtitleText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = file.name,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = if (file.isDirectory) FontWeight.SemiBold else FontWeight.Normal
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        val subtitleText = if (file.isDirectory) {
-                            "Folder"
-                        } else {
-                            val details = mutableListOf(file.formattedSize)
-                            if (file.lastModified.isNotEmpty()) {
-                                details.add(file.lastModified)
-                            }
-                            details.joinToString(" • ")
+                    // Three-dot menu button (Android, Desktop, and TV D-pad navigable via Left/Right)
+                    Box(modifier = Modifier.padding(end = 6.dp)) {
+                        IconButton(
+                            onClick = { showButtonMenu = true },
+                            interactionSource = menuInteractionSource,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(menuContainerColor)
+                                .then(
+                                    if (menuBorder != null) Modifier.border(menuBorder, CircleShape) else Modifier
+                                )
+                                .focusRequester(menuButtonFocusRequester)
+                                .focusProperties {
+                                    left = focusRequester
+                                }
+                                .onFocusChanged { state ->
+                                    isMenuFocused = state.isFocused
+                                    if (state.isFocused) {
+                                        currentOnFocused?.invoke()
+                                    }
+                                }
+                                .onKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyDown) {
+                                        when (event.key) {
+                                            Key.DirectionLeft -> {
+                                                try {
+                                                    focusRequester.requestFocus()
+                                                    true
+                                                } catch (_: Exception) {
+                                                    false
+                                                }
+                                            }
+                                            Key.DirectionUp -> {
+                                                if (isFirstItem) false else focusManager.moveFocus(FocusDirection.Up)
+                                            }
+                                            Key.DirectionDown -> {
+                                                if (isLastItem) false else focusManager.moveFocus(FocusDirection.Down)
+                                            }
+                                            Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
+                                                showButtonMenu = true
+                                                true
+                                            }
+                                            else -> false
+                                        }
+                                    } else {
+                                        false
+                                    }
+                                }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "More options for ${file.name}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
 
-                        Text(
-                            text = subtitleText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        DropdownMenu(
+                            expanded = showButtonMenu,
+                            onDismissRequest = { showButtonMenu = false }
+                        ) {
+                            RemoteFileContextMenuItems(
+                                file = file,
+                                onDismiss = { showButtonMenu = false },
+                                onOpen = onOpen,
+                                onSaveToDevice = onSaveToDevice,
+                                onShare = onShare,
+                                onRename = onRename,
+                                onDelete = onDelete,
+                                onProperties = onProperties,
+                                isWriteAllowed = isWriteAllowed
+                            )
+                        }
                     }
                 }
 
-                // Zero-size anchor box positioned at exact right-click or long-press location
+                // Zero-size anchor box positioned at exact right-click location (Desktop)
                 Box(
                     modifier = Modifier
                         .offset(x = contextMenuOffset.x, y = contextMenuOffset.y)
                         .size(0.dp)
                 ) {
                     DropdownMenu(
-                        expanded = showContextMenu,
-                        onDismissRequest = { showContextMenu = false }
+                        expanded = showRowContextMenu,
+                        onDismissRequest = { showRowContextMenu = false }
                     ) {
                         RemoteFileContextMenuItems(
                             file = file,
-                            onDismiss = { showContextMenu = false },
+                            onDismiss = { showRowContextMenu = false },
                             onOpen = onOpen,
                             onSaveToDevice = onSaveToDevice,
                             onShare = onShare,

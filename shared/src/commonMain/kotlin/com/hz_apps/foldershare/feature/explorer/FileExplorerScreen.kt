@@ -107,6 +107,12 @@ fun FileExplorerScreen(
     val filePickerLauncher = rememberFilePickerLauncher { localFileSources ->
         viewModel.uploadFiles(localFileSources)
     }
+    val dragOutCallbacks = remember(viewModel) {
+        FileDragOutCallbacks(
+            onDownloadForDragOut = { file -> viewModel.downloadFileForDragOut(file) },
+            onGetDownloadUrl = { file -> viewModel.getDownloadUrl(file) }
+        )
+    }
 
     val retainedFocusState = rememberRetainedFocusState()
     val listState = rememberLazyListState()
@@ -468,7 +474,8 @@ fun FileExplorerScreen(
                                         onRename = { viewModel.showRenameDialog(file) },
                                         onDelete = { viewModel.showDeleteDialog(file) },
                                         onProperties = { viewModel.showPropertiesDialog(file) },
-                                        isWriteAllowed = uiState.isCurrentFolderWriteAllowed
+                                        isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
+                                        dragOutCallbacks = dragOutCallbacks
                                     )
                                     if (index < uiState.files.lastIndex) {
                                         HorizontalDivider(

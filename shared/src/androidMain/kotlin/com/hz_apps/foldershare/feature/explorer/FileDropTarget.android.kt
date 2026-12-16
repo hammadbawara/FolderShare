@@ -27,7 +27,11 @@ private class AndroidDroppedUriFileSource(
 }
 
 actual fun DragAndDropEvent.hasFilePayload(): Boolean {
-    return toAndroidDragEvent().clipDescription != null
+    val androidEvent = toAndroidDragEvent()
+    if (androidEvent.localState === INTERNAL_REMOTE_DRAG_MARKER) {
+        return false
+    }
+    return androidEvent.clipDescription != null
 }
 
 @Composable

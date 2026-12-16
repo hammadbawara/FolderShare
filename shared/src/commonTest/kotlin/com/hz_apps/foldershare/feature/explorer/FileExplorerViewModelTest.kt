@@ -752,4 +752,73 @@ class FileExplorerViewModelTest {
         )
         assertEquals(true, viewModel.uiState.value.isUserMessageError)
     }
+
+    @Test
+    fun testDownloadFileForDragOutDownloadsIntoTempDragOutDir() = runTest(testDispatcher) {
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = listOf(testFile),
+                    isWriteAllowed = true
+                )
+            )
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice)
+        advanceUntilIdle()
+
+        val result = viewModel.downloadFileForDragOut(testFile)
+        assertEquals(true, result.isSuccess)
+        assertEquals("/temp/drag-out/report.pdf".toPath(), result.getOrNull())
+        assertEquals("/temp/drag-out/report.pdf".toPath(), repo.lastDownloadDestinationPath)
+    }
+
+    @Test
+    fun testDownloadFileForDragOutRejectsDirectory() = runTest(testDispatcher) {
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = listOf(testFolder),
+                    isWriteAllowed = true
+                )
+            )
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice)
+        advanceUntilIdle()
+
+        val result = viewModel.downloadFileForDragOut(testFolder)
+        assertEquals(true, result.isFailure)
+        assertNull(repo.lastDownloadDestinationPath)
+    }
 }

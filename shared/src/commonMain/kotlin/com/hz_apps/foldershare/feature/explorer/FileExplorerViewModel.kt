@@ -579,6 +579,31 @@ class FileExplorerViewModel(
         return repository.getDownloadUrl(deviceId = device.id, path = file.path, fallbackDevice = device)
     }
 
+    suspend fun downloadFileForDragOut(file: RemoteFile): Result<okio.Path> {
+        val device = _uiState.value.device
+            ?: return Result.failure(IllegalStateException("No target device connected"))
+        if (file.isDirectory) {
+            return Result.failure(IllegalArgumentException("Cannot drag out a directory"))
+        }
+        val dragOutDir = platformFileHandler.getTemporaryDirectory() / "drag-out"
+        val destPath = PathUtils.generateUniqueDestinationPath(dragOutDir, file.name)
+        val result = repository.downloadFile(
+            deviceId = device.id,
+            path = file.path,
+            fileName = file.name,
+            destinationDirectory = dragOutDir,
+            destinationPath = destPath,
+            fallbackDevice = device
+        )
+        return result.fold(
+            onSuccess = { Result.success(destPath) },
+            onFailure = { error ->
+                repository.cleanupPartialDownload(destPath)
+                Result.failure(error)
+            }
+        )
+    }
+
     fun copyToClipboard(text: String) {
         platformFileHandler.copyToClipboard(text)
         _uiState.update { it.copy(userMessage = "Link copied to clipboard", isUserMessageError = false) }

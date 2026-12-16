@@ -72,6 +72,12 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <provider
+            android:name="com.hz_apps.foldershare.feature.explorer.RemoteFileDragProvider"
+            android:authorities="${applicationId}.dragprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 
 </manifest>

@@ -29,6 +29,9 @@ internal class JvmFileSource(
 @OptIn(ExperimentalComposeUiApi::class)
 actual fun DragAndDropEvent.hasFilePayload(): Boolean {
     return runCatching {
+        if (awtTransferable is RemoteFileTransferable) {
+            return@runCatching false
+        }
         if (dragData() is DragData.FilesList) {
             return@runCatching true
         }
