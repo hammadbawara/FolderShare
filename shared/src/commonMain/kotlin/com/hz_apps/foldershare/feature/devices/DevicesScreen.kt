@@ -100,45 +100,49 @@ fun DevicesScreen(
         }
     }
 
-    Scaffold(
+    AppScreenContainer(
+        title = "Devices",
         snackbarHost = { AppSnackbarHost(hostState = snackbarHostState) },
-        modifier = modifier
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            AppScreenContainer(
-                title = "Devices",
-                headerActions = {
-                    IconButton(
-                        onClick = onGetOnOtherDevicesClick
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCode2,
-                            contentDescription = "Get Folder Share on other devices"
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { viewModel.showManualIpDialog() }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lan,
-                            contentDescription = "Connect manually"
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    ScanControlChip(
-                        isScanning = uiState.isSearching,
-                        onStartScan = { viewModel.startScanning() },
-                        onStopScan = { viewModel.stopScanning() }
-                    )
-                }
+        modifier = modifier,
+        headerActions = {
+            IconButton(
+                onClick = onGetOnOtherDevicesClick
             ) {
+                Icon(
+                    imageVector = Icons.Default.QrCode2,
+                    contentDescription = "Get Folder Share on other devices"
+                )
+            }
+
+            IconButton(
+                onClick = { viewModel.showManualIpDialog() }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lan,
+                    contentDescription = "Connect manually"
+                )
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            ScanControlChip(
+                isScanning = uiState.isSearching,
+                onStartScan = { viewModel.startScanning() },
+                onStopScan = { viewModel.stopScanning() },
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        },
+        overlay = {
+            if (uiState.devices.isNotEmpty()) {
+                VerticalScrollbar(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight(),
+                    adapter = rememberScrollbarAdapter(listState)
+                )
+            }
+        }
+    ) {
 
                 AnimatedContent(
                     targetState = uiState.devices.isEmpty(),
@@ -280,70 +284,59 @@ fun DevicesScreen(
                         }
                     }
                 }
-            }
+    }
 
-            if (uiState.devices.isNotEmpty()) {
-                VerticalScrollbar(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight(),
-                    adapter = rememberScrollbarAdapter(listState)
+    // Modal Dialogs
+    if (uiState.isConnecting) {
+        ConnectingDialog(
+            device = uiState.connectingDevice,
+            onCancel = { viewModel.cancelConnection() }
+        )
+    }
+
+    if (uiState.isAuthDialogOpen) {
+        DeviceAuthDialog(
+            device = uiState.authDevice,
+            username = uiState.authUsernameInput,
+            password = uiState.authPasswordInput,
+            isPasswordVisible = uiState.isAuthPasswordVisible,
+            isAuthenticating = uiState.isAuthenticating,
+            errorMessage = uiState.authErrorMessage,
+            onUsernameChange = { viewModel.updateAuthUsername(it) },
+            onPasswordChange = { viewModel.updateAuthPassword(it) },
+            onTogglePasswordVisibility = { viewModel.toggleAuthPasswordVisibility() },
+            onDismiss = { viewModel.hideAuthDialog() },
+            onSubmit = { viewModel.submitAuthentication(onNavigateToFileExplorer) }
+        )
+    }
+
+    if (uiState.isManualIpDialogOpen) {
+        ManualIpDialog(
+            host = uiState.manualHostInput,
+            deviceName = uiState.manualDeviceNameInput,
+            isConnecting = uiState.isConnectingManual,
+            errorMessage = uiState.manualConnectionError,
+            onHostChange = { viewModel.updateManualHost(it) },
+            onDeviceNameChange = { viewModel.updateManualDeviceName(it) },
+            onDismiss = { viewModel.hideManualIpDialog() },
+            onConnect = {
+                viewModel.connectToManualIp(
+                    onNavigateToFileExplorer = onNavigateToFileExplorer
                 )
             }
+        )
+    }
 
-            // Modal Dialogs
-            if (uiState.isConnecting) {
-                ConnectingDialog(
-                    device = uiState.connectingDevice,
-                    onCancel = { viewModel.cancelConnection() }
-                )
-            }
-
-            if (uiState.isAuthDialogOpen) {
-                DeviceAuthDialog(
-                    device = uiState.authDevice,
-                    username = uiState.authUsernameInput,
-                    password = uiState.authPasswordInput,
-                    isPasswordVisible = uiState.isAuthPasswordVisible,
-                    isAuthenticating = uiState.isAuthenticating,
-                    errorMessage = uiState.authErrorMessage,
-                    onUsernameChange = { viewModel.updateAuthUsername(it) },
-                    onPasswordChange = { viewModel.updateAuthPassword(it) },
-                    onTogglePasswordVisibility = { viewModel.toggleAuthPasswordVisibility() },
-                    onDismiss = { viewModel.hideAuthDialog() },
-                    onSubmit = { viewModel.submitAuthentication(onNavigateToFileExplorer) }
-                )
-            }
-
-            if (uiState.isManualIpDialogOpen) {
-                ManualIpDialog(
-                    host = uiState.manualHostInput,
-                    deviceName = uiState.manualDeviceNameInput,
-                    isConnecting = uiState.isConnectingManual,
-                    errorMessage = uiState.manualConnectionError,
-                    onHostChange = { viewModel.updateManualHost(it) },
-                    onDeviceNameChange = { viewModel.updateManualDeviceName(it) },
-                    onDismiss = { viewModel.hideManualIpDialog() },
-                    onConnect = {
-                        viewModel.connectToManualIp(
-                            onNavigateToFileExplorer = onNavigateToFileExplorer
-                        )
-                    }
-                )
-            }
-
-            if (uiState.isErrorDialogOpen) {
-                ConnectionErrorDialog(
-                    device = uiState.errorDialogDevice,
-                    errorMessage = uiState.errorDialogMessage.orEmpty(),
-                    onDismiss = { viewModel.hideErrorDialog() },
-                    onRetry = uiState.errorDialogDevice?.let { dev ->
-                        { onDeviceClick(dev) }
-                    },
-                    onConnectViaIp = { viewModel.showManualIpDialog() }
-                )
-            }
-        }
+    if (uiState.isErrorDialogOpen) {
+        ConnectionErrorDialog(
+            device = uiState.errorDialogDevice,
+            errorMessage = uiState.errorDialogMessage.orEmpty(),
+            onDismiss = { viewModel.hideErrorDialog() },
+            onRetry = uiState.errorDialogDevice?.let { dev ->
+                { onDeviceClick(dev) }
+            },
+            onConnectViaIp = { viewModel.showManualIpDialog() }
+        )
     }
 }
 

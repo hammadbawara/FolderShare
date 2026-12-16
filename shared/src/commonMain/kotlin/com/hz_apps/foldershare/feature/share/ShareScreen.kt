@@ -124,8 +124,9 @@ fun ShareScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
+    AppScreenContainer(
+        title = "Share",
+        scrollState = scrollState,
         snackbarHost = { AppSnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -139,13 +140,9 @@ fun ShareScreen(
                 },
                 text = { Text("Add Folder") }
             )
-        }
-    ) { paddingValues ->
-        AppScreenContainer(
-            title = "Share",
-            scrollState = scrollState,
-            modifier = Modifier.padding(paddingValues)
-        ) {
+        },
+        modifier = modifier
+    ) {
 
                 // Storage Permission Missing Warning Banner
                 AnimatedVisibility(
@@ -395,8 +392,7 @@ fun ShareScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(88.dp))
-        }
+        Spacer(modifier = Modifier.height(88.dp))
     }
 
     // New Folder Setup Dialog (Shown after picking folder path)
