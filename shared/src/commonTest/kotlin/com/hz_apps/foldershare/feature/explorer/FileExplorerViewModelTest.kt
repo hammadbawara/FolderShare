@@ -534,4 +534,222 @@ class FileExplorerViewModelTest {
         assertEquals("This folder is read-only. You can't upload files here.", viewModel.uiState.value.userMessage)
         assertEquals(true, viewModel.uiState.value.isUserMessageError)
     }
+
+    @Test
+    fun testOnFilesDroppedInWritableFolderUploadsFiles() = runTest(testDispatcher) {
+        val uploadedNames = mutableListOf<String>()
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = emptyList(),
+                    isWriteAllowed = true
+                )
+            )
+
+            override suspend fun uploadFile(
+                deviceId: String,
+                parentPath: String,
+                localFileSource: com.hz_apps.foldershare.core.explorer.model.LocalFileSource,
+                onProgress: ((bytesUploaded: Long, totalBytes: Long?) -> Unit)?,
+                fallbackDevice: RemoteTargetDevice?
+            ): Result<Unit> {
+                uploadedNames.add("$parentPath:${localFileSource.name}")
+                return Result.success(Unit)
+            }
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice, initialPath = "/Uploads")
+        advanceUntilIdle()
+
+        val localSource = object : com.hz_apps.foldershare.core.explorer.model.LocalFileSource {
+            override val name: String = "photo.jpg"
+            override val size: Long = 512L
+            override fun openStream(): java.io.InputStream = java.io.ByteArrayInputStream(ByteArray(512))
+        }
+
+        viewModel.onFilesDropped(listOf(localSource))
+        advanceUntilIdle()
+
+        assertEquals(listOf("/Uploads:photo.jpg"), uploadedNames)
+        assertEquals("Uploaded 'photo.jpg'", viewModel.uiState.value.userMessage)
+        assertEquals(false, viewModel.uiState.value.isUserMessageError)
+    }
+
+    @Test
+    fun testOnFilesDroppedInReadOnlyFolderShowsErrorWithoutUploading() = runTest(testDispatcher) {
+        var uploadCalled = false
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = emptyList(),
+                    isWriteAllowed = false
+                )
+            )
+
+            override suspend fun uploadFile(
+                deviceId: String,
+                parentPath: String,
+                localFileSource: com.hz_apps.foldershare.core.explorer.model.LocalFileSource,
+                onProgress: ((bytesUploaded: Long, totalBytes: Long?) -> Unit)?,
+                fallbackDevice: RemoteTargetDevice?
+            ): Result<Unit> {
+                uploadCalled = true
+                return Result.success(Unit)
+            }
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice, initialPath = "/ReadOnly")
+        advanceUntilIdle()
+
+        val localSource = object : com.hz_apps.foldershare.core.explorer.model.LocalFileSource {
+            override val name: String = "notes.txt"
+            override val size: Long = 16L
+            override fun openStream(): java.io.InputStream = java.io.ByteArrayInputStream(ByteArray(16))
+        }
+
+        viewModel.onFilesDropped(listOf(localSource))
+        advanceUntilIdle()
+
+        assertEquals(false, uploadCalled)
+        assertNull(viewModel.uiState.value.transferProgress)
+        assertEquals("This folder is read-only. You can't upload files here.", viewModel.uiState.value.userMessage)
+        assertEquals(true, viewModel.uiState.value.isUserMessageError)
+    }
+
+    @Test
+    fun testOnFilesDroppedWhileTransferInProgressShowsErrorAndPreservesTransfer() = runTest(testDispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val uploadedNames = mutableListOf<String>()
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = emptyList(),
+                    isWriteAllowed = true
+                )
+            )
+
+            override suspend fun uploadFile(
+                deviceId: String,
+                parentPath: String,
+                localFileSource: com.hz_apps.foldershare.core.explorer.model.LocalFileSource,
+                onProgress: ((bytesUploaded: Long, totalBytes: Long?) -> Unit)?,
+                fallbackDevice: RemoteTargetDevice?
+            ): Result<Unit> {
+                uploadedNames.add(localFileSource.name)
+                gate.await()
+                return Result.success(Unit)
+            }
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice)
+        advanceUntilIdle()
+
+        val firstFile = object : com.hz_apps.foldershare.core.explorer.model.LocalFileSource {
+            override val name: String = "first.bin"
+            override val size: Long = 100L
+            override fun openStream(): java.io.InputStream = java.io.ByteArrayInputStream(ByteArray(100))
+        }
+        val secondFile = object : com.hz_apps.foldershare.core.explorer.model.LocalFileSource {
+            override val name: String = "second.bin"
+            override val size: Long = 100L
+            override fun openStream(): java.io.InputStream = java.io.ByteArrayInputStream(ByteArray(100))
+        }
+
+        viewModel.onFilesDropped(listOf(firstFile))
+        testScheduler.runCurrent()
+
+        viewModel.onFilesDropped(listOf(secondFile))
+        testScheduler.runCurrent()
+
+        assertEquals("A file transfer is already in progress.", viewModel.uiState.value.userMessage)
+        assertEquals(true, viewModel.uiState.value.isUserMessageError)
+        assertEquals("first.bin", viewModel.uiState.value.transferProgress?.fileName)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("first.bin"), uploadedNames)
+    }
+
+    @Test
+    fun testOnFilesDroppedOnlyDirectoriesShowsUnsupportedMessage() = runTest(testDispatcher) {
+        val repo = object : FakeRemoteFileRepository() {
+            override suspend fun listFiles(
+                deviceId: String,
+                path: String,
+                fallbackDevice: RemoteTargetDevice?
+            ) = Result.success(
+                com.hz_apps.foldershare.core.explorer.repository.DirectoryListingResult(
+                    files = emptyList(),
+                    isWriteAllowed = true
+                )
+            )
+        }
+        val platformHandler = RecordingPlatformFileHandler()
+        val resolver = TestDeviceResolver()
+        val transferController = FakeFileTransferController()
+        val transferManager = FileTransferManager(repo, transferController, resolver, platformHandler, testDispatcher)
+
+        val viewModel = FileExplorerViewModel(
+            repository = repo,
+            platformFileHandler = platformHandler,
+            deviceResolver = resolver,
+            fileTransferManager = transferManager
+        )
+
+        viewModel.setTargetDevice(testDevice)
+        advanceUntilIdle()
+
+        viewModel.onFilesDropped(emptyList(), skippedDirectoriesCount = 2)
+
+        assertEquals(
+            "Uploading folders via drag and drop is not supported. Please drop files instead.",
+            viewModel.uiState.value.userMessage
+        )
+        assertEquals(true, viewModel.uiState.value.isUserMessageError)
+    }
 }

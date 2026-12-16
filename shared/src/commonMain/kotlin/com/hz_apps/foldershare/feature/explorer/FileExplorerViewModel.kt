@@ -379,7 +379,51 @@ class FileExplorerViewModel(
         )
     }
 
-    fun uploadFiles(localFileSources: List<LocalFileSource>) {
+    fun onFilesDropped(
+        localFileSources: List<LocalFileSource>,
+        skippedDirectoriesCount: Int = 0
+    ) {
+        val state = _uiState.value
+        if (state.device == null || state.isLoading || state.errorMessage != null) return
+        if (localFileSources.isEmpty() && skippedDirectoriesCount == 0) return
+
+        if (!state.isCurrentFolderWriteAllowed) {
+            _uiState.update { currentState ->
+                currentState.copy(
+                    userMessage = "This folder is read-only. You can't upload files here.",
+                    isUserMessageError = true
+                )
+            }
+            return
+        }
+
+        if (state.transferProgress != null) {
+            _uiState.update { currentState ->
+                currentState.copy(
+                    userMessage = "A file transfer is already in progress.",
+                    isUserMessageError = true
+                )
+            }
+            return
+        }
+
+        if (localFileSources.isEmpty() && skippedDirectoriesCount > 0) {
+            _uiState.update { currentState ->
+                currentState.copy(
+                    userMessage = "Uploading folders via drag and drop is not supported. Please drop files instead.",
+                    isUserMessageError = true
+                )
+            }
+            return
+        }
+
+        uploadFiles(localFileSources, skippedDirectoriesCount = skippedDirectoriesCount)
+    }
+
+    fun uploadFiles(
+        localFileSources: List<LocalFileSource>,
+        skippedDirectoriesCount: Int = 0
+    ) {
         if (localFileSources.isEmpty()) return
         val state = _uiState.value
         val device = state.device ?: return
@@ -398,10 +442,16 @@ class FileExplorerViewModel(
             sources = localFileSources,
             onSuccess = {
                 val count = localFileSources.size
-                val msg = if (count == 1) {
+                val baseMsg = if (count == 1) {
                     "Uploaded '${localFileSources.first().name}'"
                 } else {
                     "Uploaded $count files"
+                }
+                val msg = if (skippedDirectoriesCount > 0) {
+                    val folderLabel = if (skippedDirectoriesCount == 1) "folder" else "folders"
+                    "$baseMsg ($skippedDirectoriesCount $folderLabel skipped)"
+                } else {
+                    baseMsg
                 }
                 _uiState.update { it.copy(userMessage = msg, isUserMessageError = false) }
                 refresh()

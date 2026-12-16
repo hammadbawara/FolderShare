@@ -70,6 +70,7 @@ import com.hz_apps.foldershare.feature.explorer.components.BreadcrumbsBar
 import com.hz_apps.foldershare.feature.explorer.components.CreateFileDialog
 import com.hz_apps.foldershare.feature.explorer.components.CreateFolderDialog
 import com.hz_apps.foldershare.feature.explorer.components.DeleteConfirmDialog
+import com.hz_apps.foldershare.feature.explorer.components.ExplorerDropOverlay
 import com.hz_apps.foldershare.feature.explorer.components.ExplorerMenuContent
 import com.hz_apps.foldershare.feature.explorer.components.FilePropertiesDialog
 import com.hz_apps.foldershare.feature.explorer.components.FileTransferProgressDialog
@@ -100,6 +101,7 @@ fun FileExplorerScreen(
     var backgroundMenuOffset by remember { mutableStateOf(DpOffset.Zero) }
     var showTopBarMenu by remember { mutableStateOf(false) }
     var activeSnackbarIsError by remember { mutableStateOf(false) }
+    var isDraggingOver by remember { mutableStateOf(false) }
 
     val density = LocalDensity.current
     val filePickerLauncher = rememberFilePickerLauncher { localFileSources ->
@@ -322,6 +324,16 @@ fun FileExplorerScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .weight(1f)
+                    .fileDropTarget(
+                        enabled = !uiState.isLoading && uiState.errorMessage == null,
+                        onDragStateChanged = { isDraggingOver = it },
+                        onFilesDropped = { result ->
+                            viewModel.onFilesDropped(
+                                localFileSources = result.files,
+                                skippedDirectoriesCount = result.skippedDirectoriesCount
+                            )
+                        }
+                    )
                     .pointerInput(Unit) {
                         awaitPointerEventScope {
                             while (true) {
@@ -499,6 +511,12 @@ fun FileExplorerScreen(
                         adapter = rememberScrollbarAdapter(listState)
                     )
                 }
+
+                ExplorerDropOverlay(
+                    visible = isDraggingOver,
+                    isWriteAllowed = uiState.isCurrentFolderWriteAllowed,
+                    targetFolderName = uiState.pathSegments.lastOrNull()?.name ?: "current folder"
+                )
             }
         }
 
