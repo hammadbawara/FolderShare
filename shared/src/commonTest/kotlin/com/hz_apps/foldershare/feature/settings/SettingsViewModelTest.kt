@@ -2,6 +2,7 @@ package com.hz_apps.foldershare.feature.settings
 
 import com.hz_apps.foldershare.data.database.ServerConfigDao
 import com.hz_apps.foldershare.data.database.ServerConfigEntity
+import com.hz_apps.foldershare.getPlatform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -270,5 +271,18 @@ class SettingsViewModelTest {
         assertTrue(viewModel.uiState.value.isAuthRequired)
         assertEquals("newUser", viewModel.uiState.value.username)
         assertEquals("newPass", viewModel.uiState.value.password)
+    }
+
+    @Test
+    fun uiState_exposesPlatformAppVersion() = runTest(testDispatcher) {
+        val dao = FakeMutableServerConfigDao()
+        val viewModel = SettingsViewModel(dao)
+        backgroundScope.launch { viewModel.uiState.collect() }
+
+        advanceUntilIdle()
+
+        val expectedVersion = getPlatform().appVersion
+        assertTrue(expectedVersion.isNotBlank())
+        assertEquals(expectedVersion, viewModel.uiState.value.version)
     }
 }

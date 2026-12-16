@@ -31,6 +31,7 @@ import com.hz_apps.foldershare.feature.explorer.FileExplorerViewModel
 import com.hz_apps.foldershare.feature.onboarding.GetOnOtherDevicesDialog
 import com.hz_apps.foldershare.feature.onboarding.OnboardingScreen
 import com.hz_apps.foldershare.feature.onboarding.OnboardingViewModel
+import com.hz_apps.foldershare.feature.settings.AboutScreen
 import com.hz_apps.foldershare.feature.settings.SettingsScreen
 import com.hz_apps.foldershare.feature.settings.SettingsViewModel
 import com.hz_apps.foldershare.feature.share.ShareScreen
@@ -127,6 +128,14 @@ fun FolderShareAppContent() {
             val viewModel: SettingsViewModel = koinViewModel()
             SettingsScreen(
                 viewModel = viewModel,
+                onBackClick = { navigator.goBack() },
+                onShowDownloadDevicesClick = { onboardingViewModel.openDownloadDialog() },
+                onAboutClick = { navigator.add(AboutRoute) },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        entry<AboutRoute> {
+            AboutScreen(
                 onBackClick = { navigator.goBack() },
                 onShowDownloadDevicesClick = { onboardingViewModel.openDownloadDialog() },
                 modifier = Modifier.fillMaxSize()

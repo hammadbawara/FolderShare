@@ -32,6 +32,7 @@ val appArchiveBaseName = if (isAlphaBuild) "foldershare-alpha" else "foldershare
 compose.desktop {
     application {
         mainClass = "com.hz_apps.foldershare.MainKt"
+        jvmArgs("-Dfoldershare.version=$appRawVersion")
         if (isAlphaBuild) {
             jvmArgs("-Dfoldershare.alpha=true")
         }

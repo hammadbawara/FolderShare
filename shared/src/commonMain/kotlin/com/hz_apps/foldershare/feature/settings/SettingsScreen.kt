@@ -43,6 +43,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBackClick: () -> Unit,
     onShowDownloadDevicesClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -189,7 +190,8 @@ fun SettingsScreen(
                     title = "About Folder Share",
                     subtitle = "Version ${uiState.version}",
                     icon = Icons.Default.Info,
-                    position = PillPosition.Bottom
+                    position = PillPosition.Bottom,
+                    onClick = onAboutClick
                 )
             }
         }

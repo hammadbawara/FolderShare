@@ -33,6 +33,9 @@ class JVMPlatform : Platform {
         }
         if (!user.isNullOrBlank()) "$user's $pcType" else name
     }
+
+    override val appVersion: String =
+        System.getProperty("foldershare.version")?.takeIf { it.isNotBlank() } ?: AppBuildInfo.VERSION
 }
 
 actual fun getPlatform(): Platform = JVMPlatform()

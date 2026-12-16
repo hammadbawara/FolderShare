@@ -1,4 +1,43 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+abstract class GenerateAppBuildInfoTask : DefaultTask() {
+    @get:Input
+    abstract val appVersion: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val dir = outputDir.get().asFile.resolve("com/hz_apps/foldershare")
+        dir.mkdirs()
+        val escapedVersion = appVersion.get().replace("\"", "\\\"")
+        dir.resolve("AppBuildInfo.kt").writeText(
+            """
+            package com.hz_apps.foldershare
+
+            internal object AppBuildInfo {
+                const val VERSION: String = "$escapedVersion"
+            }
+            """.trimIndent() + "\n"
+        )
+    }
+}
+
+val appVersionProvider = providers.gradleProperty("appVersion")
+    .orElse(providers.environmentVariable("APP_VERSION"))
+    .orElse("1.0.0")
+
+val generateAppBuildInfo = tasks.register<GenerateAppBuildInfoTask>("generateAppBuildInfo") {
+    appVersion.set(appVersionProvider)
+    outputDir.set(layout.buildDirectory.dir("generated/source/buildInfo/commonMain/kotlin"))
+}
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -43,6 +82,8 @@ kotlin {
     }
     
     sourceSets {
+        commonMain.get().kotlin.srcDir(generateAppBuildInfo)
+
         val jvmAndAndroidMain = create("jvmAndAndroidMain") {
             dependsOn(commonMain.get())
         }

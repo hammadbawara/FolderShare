@@ -8,6 +8,7 @@ interface Platform {
     val category: DeviceCategory
     val platformType: DevicePlatformType
     val defaultDeviceName: String
+    val appVersion: String
     val isTv: Boolean
         get() = category == DeviceCategory.TV || platformType == DevicePlatformType.ANDROID_TV
 }

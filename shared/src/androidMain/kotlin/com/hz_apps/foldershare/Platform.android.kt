@@ -44,6 +44,25 @@ class AndroidPlatform : Platform {
             if (isTv) "Android TV" else "Android Device"
         }
     }
+
+    override val appVersion: String by lazy {
+        val context = AndroidContextProvider.applicationContext
+        val versionName = if (context != null) {
+            runCatching {
+                val pm = context.packageManager
+                val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getPackageInfo(context.packageName, 0)
+                }
+                packageInfo.versionName
+            }.getOrNull()
+        } else {
+            null
+        }
+        versionName?.takeIf { it.isNotBlank() } ?: AppBuildInfo.VERSION
+    }
 }
 
 actual fun getPlatform(): Platform = AndroidPlatform()

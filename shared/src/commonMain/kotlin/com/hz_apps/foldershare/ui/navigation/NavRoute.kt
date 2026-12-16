@@ -18,6 +18,9 @@ data object DevicesRoute : NavRoute
 data object SettingsRoute : NavRoute
 
 @Serializable
+data object AboutRoute : NavRoute
+
+@Serializable
 data class DeviceAuthRoute(
     val device: DeviceItem,
     val initialErrorMessage: String? = null

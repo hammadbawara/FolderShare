@@ -27,7 +27,7 @@ data class SettingsUiState(
     val showAuthCredentialsDialog: Boolean = false,
     val isEnablingAuth: Boolean = false,
     val autoStartOnBoot: Boolean = false,
-    val version: String = "1.0.0"
+    val version: String = getPlatform().appVersion
 )
 
 private data class SettingsDialogState(
