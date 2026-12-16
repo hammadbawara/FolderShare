@@ -48,4 +48,25 @@ class FileDropTargetJvmTest {
             tempDir.deleteRecursively()
         }
     }
+
+    @Test
+    fun testBuildFileDropResultExcludesFilesInsideDragOutDirectory() {
+        val tempDir = Files.createTempDirectory("drop_exclude_test").toFile()
+        try {
+            val dragOutDir = File(tempDir, "drag-out").apply { mkdirs() }
+            val internalFile = File(dragOutDir, "self.pdf").apply { writeText("internal") }
+            val externalFile = File(tempDir, "external.txt").apply { writeText("external") }
+
+            val result = buildFileDropResult(
+                files = listOf(internalFile, externalFile),
+                excludedDirectory = dragOutDir
+            )
+
+            assertEquals(1, result.files.size)
+            assertEquals("external.txt", result.files.first().name)
+            assertEquals(0, result.skippedDirectoriesCount)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
 }

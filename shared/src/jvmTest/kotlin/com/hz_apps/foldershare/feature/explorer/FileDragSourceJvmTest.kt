@@ -85,4 +85,23 @@ class FileDragSourceJvmTest {
             transferable.getTransferData(DataFlavor.javaFileListFlavor)
         }
     }
+
+    @Test
+    fun testInternalDragFlavorAndTracker() {
+        val transferable = RemoteFileTransferable(
+            file = sampleFile,
+            downloadForDragOut = { Result.failure(IOException("Should not download")) },
+            getDownloadUrl = { "" }
+        )
+
+        val internalFlavor = INTERNAL_DRAG_OUT_FLAVOR
+        assertTrue(internalFlavor != null && transferable.isDataFlavorSupported(internalFlavor))
+        assertEquals(sampleFile.path, transferable.getTransferData(internalFlavor))
+
+        assertEquals(false, InternalDragOutTracker.isDraggingOut)
+        InternalDragOutTracker.onDragStarted()
+        assertEquals(true, InternalDragOutTracker.isDraggingOut)
+        InternalDragOutTracker.onDragEnded()
+        assertEquals(false, InternalDragOutTracker.isDraggingOut)
+    }
 }

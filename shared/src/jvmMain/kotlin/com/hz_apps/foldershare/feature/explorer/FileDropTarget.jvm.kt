@@ -8,6 +8,7 @@ import androidx.compose.ui.draganddrop.DragData
 import androidx.compose.ui.draganddrop.awtTransferable
 import androidx.compose.ui.draganddrop.dragData
 import com.hz_apps.foldershare.core.explorer.model.LocalFileSource
+import com.hz_apps.foldershare.core.explorer.util.getPlatformFileHandler
 import java.awt.datatransfer.DataFlavor
 import java.io.File
 import java.io.FileInputStream
@@ -27,11 +28,26 @@ internal class JvmFileSource(
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
-actual fun DragAndDropEvent.hasFilePayload(): Boolean {
+private fun DragAndDropEvent.isInternalDragOutEvent(): Boolean {
+    if (InternalDragOutTracker.isDraggingOut) {
+        return true
+    }
     return runCatching {
-        if (awtTransferable is RemoteFileTransferable) {
-            return@runCatching false
+        val transferable = awtTransferable
+        if (transferable is RemoteFileTransferable) {
+            return@runCatching true
         }
+        val internalFlavor = INTERNAL_DRAG_OUT_FLAVOR
+        internalFlavor != null && transferable.isDataFlavorSupported(internalFlavor)
+    }.getOrDefault(false)
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+actual fun DragAndDropEvent.hasFilePayload(): Boolean {
+    if (isInternalDragOutEvent()) {
+        return false
+    }
+    return runCatching {
         if (dragData() is DragData.FilesList) {
             return@runCatching true
         }
@@ -45,24 +61,32 @@ actual fun DragAndDropEvent.hasFilePayload(): Boolean {
 actual fun rememberPlatformFileDropExtractor(): (DragAndDropEvent) -> FileDropResult {
     return remember {
         { event ->
-            val files = runCatching {
-                when (val data = event.dragData()) {
-                    is DragData.FilesList -> {
-                        data.readFiles().mapNotNull { parseFileUri(it) }
-                    }
-                    else -> {
-                        val uriFlavor = URI_LIST_FLAVOR
-                        if (uriFlavor != null && event.awtTransferable.isDataFlavorSupported(uriFlavor)) {
-                            val raw = event.awtTransferable.getTransferData(uriFlavor) as? String
-                            if (raw != null) parseUriList(raw) else emptyList()
-                        } else {
-                            emptyList()
+            if (event.isInternalDragOutEvent()) {
+                FileDropResult()
+            } else {
+                val files = runCatching {
+                    when (val data = event.dragData()) {
+                        is DragData.FilesList -> {
+                            data.readFiles().mapNotNull { parseFileUri(it) }
+                        }
+                        else -> {
+                            val uriFlavor = URI_LIST_FLAVOR
+                            if (uriFlavor != null && event.awtTransferable.isDataFlavorSupported(uriFlavor)) {
+                                val raw = event.awtTransferable.getTransferData(uriFlavor) as? String
+                                if (raw != null) parseUriList(raw) else emptyList()
+                            } else {
+                                emptyList()
+                            }
                         }
                     }
-                }
-            }.getOrDefault(emptyList())
+                }.getOrDefault(emptyList())
 
-            buildFileDropResult(files)
+                val dragOutDir = runCatching {
+                    File((getPlatformFileHandler().getTemporaryDirectory() / "drag-out").toString())
+                }.getOrNull()
+
+                buildFileDropResult(files, excludedDirectory = dragOutDir)
+            }
         }
     }
 }
@@ -86,10 +110,21 @@ internal fun parseFileUri(raw: String): File? {
     }
 }
 
-internal fun buildFileDropResult(files: List<File>): FileDropResult {
+internal fun buildFileDropResult(
+    files: List<File>,
+    excludedDirectory: File? = null
+): FileDropResult {
+    val excludedCanonicalPrefix = excludedDirectory?.let { dir ->
+        val path = runCatching { dir.canonicalPath }.getOrElse { dir.absolutePath }
+        if (path.endsWith(File.separator)) path else path + File.separator
+    }
+
     val uniqueFiles = LinkedHashMap<String, File>()
     for (file in files) {
         val key = runCatching { file.canonicalPath }.getOrElse { file.absolutePath }
+        if (excludedCanonicalPrefix != null && key.startsWith(excludedCanonicalPrefix)) {
+            continue
+        }
         uniqueFiles.putIfAbsent(key, file)
     }
 

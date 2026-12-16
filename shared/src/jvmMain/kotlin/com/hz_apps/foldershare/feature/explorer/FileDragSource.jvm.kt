@@ -18,10 +18,30 @@ import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.UnsupportedFlavorException
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 
 internal val DRAG_OUT_URI_LIST_FLAVOR: DataFlavor? = runCatching {
     DataFlavor("text/uri-list;class=java.lang.String")
 }.getOrNull()
+
+internal val INTERNAL_DRAG_OUT_FLAVOR: DataFlavor? = runCatching {
+    DataFlavor("application/x-foldershare-internal-drag;class=java.lang.String")
+}.getOrNull()
+
+internal object InternalDragOutTracker {
+    private val activeDrags = AtomicInteger(0)
+
+    val isDraggingOut: Boolean
+        get() = activeDrags.get() > 0
+
+    fun onDragStarted() {
+        activeDrags.incrementAndGet()
+    }
+
+    fun onDragEnded() {
+        activeDrags.updateAndGet { current -> (current - 1).coerceAtLeast(0) }
+    }
+}
 
 internal class RemoteFileTransferable(
     private val file: RemoteFile,
@@ -33,6 +53,7 @@ internal class RemoteFileTransferable(
     private var cachedFile: File? = null
 
     private val supportedFlavors: Array<DataFlavor> = buildList {
+        INTERNAL_DRAG_OUT_FLAVOR?.let { add(it) }
         add(DataFlavor.javaFileListFlavor)
         DRAG_OUT_URI_LIST_FLAVOR?.let { add(it) }
         add(DataFlavor.stringFlavor)
@@ -48,6 +69,9 @@ internal class RemoteFileTransferable(
     override fun getTransferData(flavor: DataFlavor?): Any {
         if (flavor == null) throw UnsupportedFlavorException(null)
         return when {
+            INTERNAL_DRAG_OUT_FLAVOR != null && flavor.equals(INTERNAL_DRAG_OUT_FLAVOR) -> {
+                file.path
+            }
             flavor.equals(DataFlavor.javaFileListFlavor) -> {
                 listOf(getOrDownloadLocalFile())
             }
@@ -102,6 +126,7 @@ actual fun Modifier.fileDragSource(
         transferData = { _ ->
             val targetFile = currentFile
             val activeCallbacks = currentCallbacks
+            InternalDragOutTracker.onDragStarted()
             DragAndDropTransferData(
                 transferable = DragAndDropTransferable(
                     RemoteFileTransferable(
@@ -110,7 +135,10 @@ actual fun Modifier.fileDragSource(
                         getDownloadUrl = { activeCallbacks.onGetDownloadUrl(targetFile) }
                     )
                 ),
-                supportedActions = listOf(DragAndDropTransferAction.Copy)
+                supportedActions = listOf(DragAndDropTransferAction.Copy),
+                onTransferCompleted = {
+                    InternalDragOutTracker.onDragEnded()
+                }
             )
         }
     )

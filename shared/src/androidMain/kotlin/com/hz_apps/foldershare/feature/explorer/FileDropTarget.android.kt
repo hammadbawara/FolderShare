@@ -47,10 +47,11 @@ actual fun rememberPlatformFileDropExtractor(): (DragAndDropEvent) -> FileDropRe
             if (clipData == null || clipData.itemCount == 0) {
                 FileDropResult()
             } else {
+                val internalAuthority = "${appContext.packageName}.dragprovider"
                 val uris = buildList {
                     for (i in 0 until clipData.itemCount) {
                         val uri = clipData.getItemAt(i).uri
-                        if (uri != null) add(uri)
+                        if (uri != null && uri.authority != internalAuthority) add(uri)
                     }
                 }
                 if (uris.isEmpty()) {
