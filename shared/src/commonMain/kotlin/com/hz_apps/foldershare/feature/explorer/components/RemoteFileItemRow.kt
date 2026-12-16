@@ -1,6 +1,8 @@
 package com.hz_apps.foldershare.feature.explorer.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -114,12 +116,17 @@ fun RemoteFileItemRow(
             isHovered = isRowHovered,
             restingColor = Color.Transparent
         ),
+        animationSpec = tween(150),
         label = "RemoteFileRowBg"
     )
-    val focusBorder = AppFocusDefaults.border(
-        isFocused = isRowFocused,
-        isHovered = isRowHovered,
-        restingBorder = null
+    val borderColor by animateColorAsState(
+        targetValue = AppFocusDefaults.borderColor(
+            isFocused = isRowFocused,
+            isHovered = isRowHovered,
+            restingColor = Color.Transparent
+        ),
+        animationSpec = tween(150),
+        label = "RemoteFileRowBorder"
     )
 
     val menuContainerColor by animateColorAsState(
@@ -128,12 +135,17 @@ fun RemoteFileItemRow(
             isHovered = isMenuHovered,
             restingColor = Color.Transparent
         ),
+        animationSpec = tween(150),
         label = "RemoteFileMenuBg"
     )
-    val menuBorder = AppFocusDefaults.border(
-        isFocused = isMenuFocused,
-        isHovered = isMenuHovered,
-        restingBorder = null
+    val menuBorderColor by animateColorAsState(
+        targetValue = AppFocusDefaults.borderColor(
+            isFocused = isMenuFocused,
+            isHovered = isMenuHovered,
+            restingColor = Color.Transparent
+        ),
+        animationSpec = tween(150),
+        label = "RemoteFileMenuBorder"
     )
 
     val dragModifier = if (!file.isDirectory && dragOutCallbacks != null) {
@@ -156,7 +168,7 @@ fun RemoteFileItemRow(
         Surface(
             color = containerColor,
             shape = MaterialTheme.shapes.medium,
-            border = focusBorder,
+            border = BorderStroke(1.5.dp, borderColor),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = if (isWideLayout) 16.dp else 12.dp, vertical = 2.dp)
@@ -364,9 +376,7 @@ fun RemoteFileItemRow(
                                 .size(if (isWideLayout) 36.dp else 40.dp)
                                 .clip(CircleShape)
                                 .background(menuContainerColor)
-                                .then(
-                                    if (menuBorder != null) Modifier.border(menuBorder, CircleShape) else Modifier
-                                )
+                                .border(1.5.dp, menuBorderColor, CircleShape)
                                 .onFocusChanged { state ->
                                     isMenuFocused = state.isFocused
                                     if (state.isFocused) {

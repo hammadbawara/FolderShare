@@ -307,7 +307,7 @@ class FileExplorerViewModelTest {
     }
 
     @Test
-    fun testSetFocusedPathUpdatesState() = runTest(testDispatcher) {
+    fun testSetFocusedPathRetainsFocusAcrossRefresh() = runTest(testDispatcher) {
         val repo = FakeRemoteFileRepository()
         val platformHandler = RecordingPlatformFileHandler()
         val resolver = TestDeviceResolver()
@@ -324,7 +324,12 @@ class FileExplorerViewModelTest {
         viewModel.setTargetDevice(testDevice)
         advanceUntilIdle()
 
+        val initialFocusPath = viewModel.uiState.value.targetFocusPath
         viewModel.setFocusedPath("/Documents/report.pdf")
+        assertEquals(initialFocusPath, viewModel.uiState.value.targetFocusPath)
+
+        viewModel.refresh()
+        advanceUntilIdle()
         assertEquals("/Documents/report.pdf", viewModel.uiState.value.targetFocusPath)
     }
 

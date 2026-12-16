@@ -54,6 +54,17 @@ object AppFocusDefaults {
         }
         else -> restingBorder
     }
+
+    @Composable
+    fun borderColor(
+        isFocused: Boolean,
+        isHovered: Boolean,
+        restingColor: Color = Color.Transparent
+    ): Color = when {
+        isFocused -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+        isHovered && restingColor != Color.Transparent -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+        else -> restingColor
+    }
 }
 
 /**

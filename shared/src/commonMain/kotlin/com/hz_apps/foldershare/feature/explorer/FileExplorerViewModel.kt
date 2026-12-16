@@ -148,9 +148,6 @@ class FileExplorerViewModel(
     fun setFocusedPath(path: String) {
         val current = _uiState.value.currentPath
         directoryFocusMap[current] = path
-        if (_uiState.value.targetFocusPath != path) {
-            _uiState.update { it.copy(targetFocusPath = path) }
-        }
     }
 
     fun loadDirectory(path: String, targetFocus: String? = null) {
