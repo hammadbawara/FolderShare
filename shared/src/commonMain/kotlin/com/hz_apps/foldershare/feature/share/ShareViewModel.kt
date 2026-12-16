@@ -215,7 +215,7 @@ class ShareViewModel(
                 name.lowercase().contains("document") -> "📄"
                 name.lowercase().contains("music") || name.lowercase().contains("audio") -> "🎵"
                 name.lowercase().contains("video") || name.lowercase().contains("movie") -> "🎬"
-                name.lowercase().contains("picture") || name.lowercase().contains("image") || name.lowercase().contains("photo") -> "🖼️"
+                name.lowercase().contains("picture") || name.lowercase().contains("image") || name.lowercase().contains("photo") || name.lowercase().contains("dcim") -> "🖼️"
                 else -> "📁"
             }
 
@@ -228,12 +228,6 @@ class ShareViewModel(
                 isShared = true
             )
             folderDao.insertFolder(newFolder)
-        }
-    }
-
-    fun addFolderConfig(folder: FolderConfigEntity) {
-        viewModelScope.launch {
-            folderDao.insertFolder(folder)
         }
     }
 

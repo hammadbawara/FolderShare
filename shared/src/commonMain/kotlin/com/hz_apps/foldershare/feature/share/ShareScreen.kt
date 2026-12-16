@@ -74,7 +74,6 @@ fun ShareScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedFolderForConfig by remember { mutableStateOf<FolderConfigEntity?>(null) }
-    var newFolderForConfig by remember { mutableStateOf<FolderConfigEntity?>(null) }
 
     val scrollState = rememberScrollState()
     val clipboard = LocalClipboard.current
@@ -96,25 +95,9 @@ fun ShareScreen(
         }
     }
 
-    // Folder picker launcher - opens configuration dialog for new folder setup before inserting to DB
+    // Folder picker launcher - adds folder immediately with default configuration
     val folderPicker = rememberFolderPickerLauncher { path, name ->
-        val emoji = when {
-            name.lowercase().contains("download") -> "📥"
-            name.lowercase().contains("document") -> "📄"
-            name.lowercase().contains("music") || name.lowercase().contains("audio") -> "🎵"
-            name.lowercase().contains("video") || name.lowercase().contains("movie") -> "🎬"
-            name.lowercase().contains("picture") || name.lowercase().contains("image") || name.lowercase().contains("photo") || name.lowercase().contains("dcim") -> "🖼️"
-            else -> "📁"
-        }
-
-        newFolderForConfig = FolderConfigEntity(
-            name = name,
-            path = path,
-            iconEmoji = emoji,
-            isReadAllowed = true,
-            isWriteAllowed = false,
-            isShared = true
-        )
+        viewModel.addFolder(path = path, name = name)
     }
 
     androidx.compose.runtime.LaunchedEffect(uiState.shouldLaunchFolderPicker) {
@@ -393,18 +376,6 @@ fun ShareScreen(
                 }
 
         Spacer(modifier = Modifier.height(88.dp))
-    }
-
-    // New Folder Setup Dialog (Shown after picking folder path)
-    newFolderForConfig?.let { draftFolder ->
-        FolderConfigDialog(
-            folder = draftFolder,
-            isNewFolder = true,
-            onDismissRequest = { newFolderForConfig = null },
-            onSaveConfig = { configuredFolder ->
-                viewModel.addFolderConfig(configuredFolder)
-            }
-        )
     }
 
     // Existing Folder Configuration Dialog (Shown when clicking card or 3-dots configure)
