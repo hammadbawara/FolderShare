@@ -45,9 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -60,7 +58,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,8 +80,6 @@ fun RemoteFileItemRow(
     onDelete: () -> Unit,
     onProperties: () -> Unit,
     modifier: Modifier = Modifier,
-    isFirstItem: Boolean = false,
-    isLastItem: Boolean = false,
     isWriteAllowed: Boolean = true,
     isWideLayout: Boolean = false,
     itemSize: FileItemSize = FileItemSize.MEDIUM,
@@ -104,10 +99,8 @@ fun RemoteFileItemRow(
     val menuInteractionSource = remember { MutableInteractionSource() }
     val isRowHovered by rowInteractionSource.collectIsHoveredAsState()
     val isMenuHovered by menuInteractionSource.collectIsHoveredAsState()
-    val menuButtonFocusRequester = remember { FocusRequester() }
 
     val density = LocalDensity.current
-    val focusManager = LocalFocusManager.current
     val currentOnOpen by rememberUpdatedState(onOpen)
     val currentOnFocused by rememberUpdatedState(onFocused)
     val currentOnRowContextMenu by rememberUpdatedState { offset: DpOffset ->
@@ -177,35 +170,9 @@ fun RemoteFileItemRow(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .focusRequester(focusRequester)
-                            .focusProperties {
-                                right = menuButtonFocusRequester
-                            }
-                            .onFocusChanged { state ->
-                                isRowFocused = state.isFocused
-                                if (state.isFocused) {
-                                    currentOnFocused?.invoke()
-                                }
-                            }
-                            .focusable(interactionSource = rowInteractionSource)
-                            .hoverable(rowInteractionSource)
                             .onKeyEvent { event ->
                                 if (event.type == KeyEventType.KeyDown) {
                                     when (event.key) {
-                                        Key.DirectionUp -> {
-                                            if (isFirstItem) false else focusManager.moveFocus(FocusDirection.Up)
-                                        }
-                                        Key.DirectionDown -> {
-                                            if (isLastItem) false else focusManager.moveFocus(FocusDirection.Down)
-                                        }
-                                        Key.DirectionRight -> {
-                                            try {
-                                                menuButtonFocusRequester.requestFocus()
-                                                true
-                                            } catch (_: Exception) {
-                                                false
-                                            }
-                                        }
                                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
                                             currentOnOpen()
                                             true
@@ -220,6 +187,15 @@ fun RemoteFileItemRow(
                                     false
                                 }
                             }
+                            .focusRequester(focusRequester)
+                            .onFocusChanged { state ->
+                                isRowFocused = state.isFocused
+                                if (state.isFocused) {
+                                    currentOnFocused?.invoke()
+                                }
+                            }
+                            .focusable(interactionSource = rowInteractionSource)
+                            .hoverable(rowInteractionSource)
                             .then(dragModifier)
                             .pointerInput(Unit) {
                                 detectTapGestures(
@@ -380,41 +356,10 @@ fun RemoteFileItemRow(
                                 .then(
                                     if (menuBorder != null) Modifier.border(menuBorder, CircleShape) else Modifier
                                 )
-                                .focusRequester(menuButtonFocusRequester)
-                                .focusProperties {
-                                    left = focusRequester
-                                }
                                 .onFocusChanged { state ->
                                     isMenuFocused = state.isFocused
                                     if (state.isFocused) {
                                         currentOnFocused?.invoke()
-                                    }
-                                }
-                                .onKeyEvent { event ->
-                                    if (event.type == KeyEventType.KeyDown) {
-                                        when (event.key) {
-                                            Key.DirectionLeft -> {
-                                                try {
-                                                    focusRequester.requestFocus()
-                                                    true
-                                                } catch (_: Exception) {
-                                                    false
-                                                }
-                                            }
-                                            Key.DirectionUp -> {
-                                                if (isFirstItem) false else focusManager.moveFocus(FocusDirection.Up)
-                                            }
-                                            Key.DirectionDown -> {
-                                                if (isLastItem) false else focusManager.moveFocus(FocusDirection.Down)
-                                            }
-                                            Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> {
-                                                showButtonMenu = true
-                                                true
-                                            }
-                                            else -> false
-                                        }
-                                    } else {
-                                        false
                                     }
                                 }
                         ) {

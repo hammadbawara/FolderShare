@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.hz_apps.foldershare.feature.explorer.PathSegment
+import com.hz_apps.foldershare.ui.components.AppFocusDefaults
 import com.hz_apps.foldershare.ui.components.HorizontalScrollbar
 import com.hz_apps.foldershare.ui.components.rememberScrollbarAdapter
 
@@ -103,21 +105,27 @@ fun BreadcrumbsBar(
                 val isLast = index == pathSegments.lastIndex
                 val segmentInteractionSource = remember(segment.fullPath) { MutableInteractionSource() }
                 val isSegmentHovered by segmentInteractionSource.collectIsHoveredAsState()
+                val isSegmentFocused by segmentInteractionSource.collectIsFocusedAsState()
                 val contentColor = when {
-                    isLast -> MaterialTheme.colorScheme.onSurface
-                    isSegmentHovered -> MaterialTheme.colorScheme.onSurface
+                    isLast || isSegmentHovered || isSegmentFocused -> MaterialTheme.colorScheme.onSurface
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
-                val containerColor = if (isSegmentHovered) {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                } else {
-                    Color.Transparent
-                }
+                val containerColor = AppFocusDefaults.containerColor(
+                    isFocused = isSegmentFocused,
+                    isHovered = isSegmentHovered,
+                    restingColor = Color.Transparent
+                )
+                val focusBorder = AppFocusDefaults.border(
+                    isFocused = isSegmentFocused,
+                    isHovered = isSegmentHovered,
+                    restingBorder = null
+                )
 
                 Box {
                     Surface(
                         shape = RoundedCornerShape(6.dp),
                         color = containerColor,
+                        border = focusBorder,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .hoverable(segmentInteractionSource)

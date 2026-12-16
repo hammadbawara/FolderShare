@@ -59,7 +59,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -71,13 +70,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,7 +116,6 @@ import com.hz_apps.foldershare.ui.components.CascadingDropdownMenu
 import com.hz_apps.foldershare.ui.components.VerticalScrollbar
 import com.hz_apps.foldershare.ui.components.rememberRetainedFocusState
 import com.hz_apps.foldershare.ui.components.rememberScrollbarAdapter
-import com.hz_apps.foldershare.ui.components.tvFocusContainer
 
 @Composable
 fun FileExplorerScreen(
@@ -131,6 +137,7 @@ fun FileExplorerScreen(
     var showTopBarMenu by remember { mutableStateOf(false) }
     var showNewMenu by remember { mutableStateOf(false) }
     var isSearchExpanded by remember { mutableStateOf(false) }
+    var isFilterFieldFocused by remember { mutableStateOf(false) }
     var activeSnackbarIsError by remember { mutableStateOf(false) }
     var isDraggingOver by remember { mutableStateOf(false) }
 
@@ -138,6 +145,7 @@ fun FileExplorerScreen(
     val isCreateEnabled = !uiState.isLoading && !uiState.isActionLoading
 
     val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
     val filePickerLauncher = rememberFilePickerLauncher { localFileSources ->
         viewModel.uploadFiles(localFileSources)
     }
@@ -155,8 +163,8 @@ fun FileExplorerScreen(
         isSearchExpanded = false
     }
 
-    LaunchedEffect(uiState.currentPath, uiState.files) {
-        if (uiState.files.isNotEmpty() && uiState.searchQuery.isEmpty()) {
+    LaunchedEffect(uiState.currentPath, uiState.isLoading) {
+        if (!uiState.isLoading && uiState.files.isNotEmpty() && uiState.searchQuery.isEmpty()) {
             retainedFocusState.restoreFocus(
                 itemKeys = uiState.files.map { it.path },
                 listState = listState,
@@ -316,6 +324,7 @@ fun FileExplorerScreen(
                                     },
                                     showCloseWhenEmpty = true,
                                     autoFocus = true,
+                                    onFocusChanged = { isFilterFieldFocused = it },
                                     modifier = Modifier
                                         .width(200.dp)
                                         .padding(end = 4.dp)
@@ -531,13 +540,26 @@ fun FileExplorerScreen(
                 }
             }
         },
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) {
+                    when (event.key) {
+                        Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
+                        Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+                        Key.DirectionLeft -> if (isFilterFieldFocused) false else focusManager.moveFocus(FocusDirection.Left)
+                        Key.DirectionRight -> if (isFilterFieldFocused) false else focusManager.moveFocus(FocusDirection.Right)
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            }
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .tvFocusContainer()
                 .background(MaterialTheme.colorScheme.background)
         ) {
             // Action Loading Bar
@@ -558,6 +580,7 @@ fun FileExplorerScreen(
                     },
                     showCloseWhenEmpty = true,
                     autoFocus = true,
+                    onFocusChanged = { isFilterFieldFocused = it },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -733,8 +756,6 @@ fun FileExplorerScreen(
                                         RemoteFileItemRow(
                                             file = file,
                                             focusRequester = itemFocusRequester,
-                                            isFirstItem = index == 0,
-                                            isLastItem = index == uiState.files.lastIndex,
                                             isWideLayout = isWideLayout,
                                             itemSize = uiState.fileItemSize,
                                             onFocused = {
@@ -894,7 +915,8 @@ private fun ExplorerFilterField(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
     showCloseWhenEmpty: Boolean = false,
-    autoFocus: Boolean = false
+    autoFocus: Boolean = false,
+    onFocusChanged: (Boolean) -> Unit = {}
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -950,6 +972,7 @@ private fun ExplorerFilterField(
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .onFocusChanged { onFocusChanged(it.isFocused) }
                         .then(if (autoFocus) Modifier.focusRequester(focusRequester) else Modifier)
                 )
             }
