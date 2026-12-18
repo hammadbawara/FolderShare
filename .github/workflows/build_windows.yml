@@ -111,21 +111,15 @@ jobs:
             exit 1
           }
 
-          # Set GitHub Actions repository variables MSIX_IDENTITY_NAME, MSIX_PUBLISHER, and
-          # MSIX_PUBLISHER_DISPLAY_NAME to the exact values from Partner Center -> Product identity.
-          $identityName = if ($env:MSIX_IDENTITY_NAME) {
-            $env:MSIX_IDENTITY_NAME
-          } elseif ($isAlpha) {
-            "HZApps.FolderShareAlpha"
-          } else {
-            "HZApps.FolderShare"
+          # Require GitHub Actions repository variables MSIX_IDENTITY_NAME, MSIX_PUBLISHER, and
+          # MSIX_PUBLISHER_DISPLAY_NAME to match Partner Center -> Product identity.
+          if (-not $env:MSIX_IDENTITY_NAME -or -not $env:MSIX_PUBLISHER -or -not $env:MSIX_PUBLISHER_DISPLAY_NAME) {
+            Write-Error "Missing required GitHub Actions variables: MSIX_IDENTITY_NAME, MSIX_PUBLISHER, and MSIX_PUBLISHER_DISPLAY_NAME must all be set."
+            exit 1
           }
-          $publisher = if ($env:MSIX_PUBLISHER) { $env:MSIX_PUBLISHER } else { "CN=HZApps" }
-          $publisherDisplayName = if ($env:MSIX_PUBLISHER_DISPLAY_NAME) { $env:MSIX_PUBLISHER_DISPLAY_NAME } else { "HZ Apps" }
-
-          if (-not $env:MSIX_PUBLISHER) {
-            Write-Warning "MSIX_PUBLISHER variable is not set; using placeholder 'CN=HZApps'. Set MSIX_IDENTITY_NAME, MSIX_PUBLISHER, and MSIX_PUBLISHER_DISPLAY_NAME in GitHub Actions variables to match Partner Center before submitting."
-          }
+          $identityName = $env:MSIX_IDENTITY_NAME
+          $publisher = $env:MSIX_PUBLISHER
+          $publisherDisplayName = $env:MSIX_PUBLISHER_DISPLAY_NAME
 
           $stageDir = "msix-stage"
           if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
