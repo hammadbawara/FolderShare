@@ -43,7 +43,7 @@ Browse directories, download files at full Wi-Fi speeds, or stream large video a
 | :--- | :--- | :--- |
 | **Android** | [GitHub Releases](https://github.com/hammadbawara/FolderShare/releases) | Requires Android 8.0+ |
 | **Linux** | [GitHub Releases (.tar.gz / deb)](https://github.com/hammadbawara/FolderShare/releases) | Standalone package |
-| **Windows** | [GitHub Releases (.msi / .zip)](https://github.com/hammadbawara/FolderShare/releases) | Standalone installer & portable |
+| **Windows** | [GitHub Releases (.msix / .zip)](https://github.com/hammadbawara/FolderShare/releases) | Microsoft Store MSIX & portable ZIP |
 
 *Visit the [Official Website](https://hammadbawara.github.io/FolderShare/) for additional documentation.*
 
@@ -94,7 +94,7 @@ Alpha builds install **separately** alongside the stable app on Android, Linux, 
 # Build Linux Alpha packages (.deb and .tar.gz)
 ./gradlew :desktopApp:packageLinux -PalphaBuild=true -PappVersion=1.0.0-alpha.1
 
-# Build Windows Alpha packages (.msi and .zip)
+# Build Windows Alpha portable package (.zip)
 ./gradlew :desktopApp:packageWindows -PalphaBuild=true -PappVersion=1.0.0-alpha.1
 ```
 

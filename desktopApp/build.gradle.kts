@@ -54,7 +54,7 @@ compose.desktop {
         }
 
         nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage, TargetFormat.Msi)
+            targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             packageName = appPackageName
             packageVersion = appNumericVersion
             description = "Folder Share - Zero-touch local network folder sharing & streaming"
@@ -91,18 +91,6 @@ compose.desktop {
                         else "src/main/resources/icons/icon.ico"
                     )
                 )
-                menuGroup = appPackageName
-                shortcut = true
-                dirChooser = true
-                // Install under the current user's profile so the MSI does not
-                // require administrator privileges or write to Program Files.
-                perUserInstall = true
-                menu = true
-                upgradeUuid = if (isAlphaBuild) {
-                    "a8c4e210-3b7d-4e92-8f11-9c2a5d6e7b30"
-                } else {
-                    "d7b5f543-9821-48cf-9a99-4c9182390f77"
-                }
             }
         }
     }
@@ -155,18 +143,8 @@ val packageWindowsZip = tasks.register<Zip>("packageWindowsZip") {
     }
 }
 
-val copyReleaseMsi = tasks.register<Copy>("copyReleaseMsi") {
-    group = "distribution"
-    description = "Copies the generated Windows MSI installer package to build/release/"
-    dependsOn("packageReleaseMsi")
-    from(layout.buildDirectory.dir("compose/binaries/main-release/msi")) {
-        include("*.msi")
-    }
-    into(layout.buildDirectory.dir("release"))
-}
-
 tasks.register("packageWindows") {
     group = "distribution"
-    description = "Builds all optimized Windows release packages (.msi and .zip) into build/release/"
-    dependsOn(copyReleaseMsi, packageWindowsZip)
+    description = "Builds the Windows portable release package (.zip) into build/release/"
+    dependsOn(packageWindowsZip)
 }

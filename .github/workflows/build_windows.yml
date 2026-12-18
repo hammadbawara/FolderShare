@@ -28,7 +28,7 @@ on:
 
 jobs:
   build:
-    name: Build Windows Packages (.msi & .zip)
+    name: Build Windows Packages (.msix & .zip)
     runs-on: windows-latest
     steps:
       - name: Checkout Code
@@ -42,20 +42,6 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Setup WiX Toolset
-        shell: pwsh
-        run: |
-          $wixPath = "C:\Program Files (x86)\WiX Toolset v3.11\bin"
-          if (Test-Path $wixPath) {
-            Write-Host "Found pre-installed WiX Toolset at $wixPath"
-            echo "$wixPath" >> $env:GITHUB_PATH
-          } elseif (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
-            Write-Host "WiX Toolset not found, installing via Chocolatey..."
-            choco install wixtoolset --yes --no-progress
-          } else {
-            Write-Host "WiX Toolset is already available in PATH"
-          }
 
       - name: Extract Version
         id: version
@@ -78,20 +64,6 @@ jobs:
           $alpha = "${{ inputs.alpha }}"
           .\gradlew.bat :desktopApp:packageWindows "-PappVersion=$ver" "-PalphaBuild=$alpha"
 
-      - name: Sign Windows Installer (Optional)
-        env:
-          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
-          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
-        shell: pwsh
-        run: |
-          if ($env:WINDOWS_CERT_BASE64) {
-            Write-Host "Signing Windows MSI installer..."
-            [System.IO.File]::WriteAllBytes("cert.pfx", [System.Convert]::FromBase64String($env:WINDOWS_CERT_BASE64))
-            & signtool sign /f cert.pfx /p "$env:WINDOWS_CERT_PASSWORD" /tr http://timestamp.digicert.com /td sha256 /fd sha256 desktopApp/build/release/*.msi
-          } else {
-            Write-Host "No Windows signing certificate provided. Skipping signing step."
-          }
-
       - name: Package Windows Artifacts
         shell: pwsh
         run: |
@@ -101,15 +73,6 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
 
-          # Copy MSI
-          $msi = Get-ChildItem -Path "desktopApp/build/release" -Filter "*.msi" | Select-Object -First 1
-          if ($msi) {
-            Copy-Item $msi.FullName -Destination "dist/FolderShare-$ver-windows-x64.msi"
-          } else {
-            Write-Error "No .msi installer found in desktopApp/build/release"
-            exit 1
-          }
-
           # Copy ZIP
           $zip = Get-ChildItem -Path "desktopApp/build/release" -Filter "*.zip" | Select-Object -First 1
           if ($zip) {
@@ -118,6 +81,91 @@ jobs:
 
           Write-Host "Prepared Windows artifacts:"
           Get-ChildItem -Path dist
+
+      - name: Package Windows MSIX (Microsoft Store)
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        shell: pwsh
+        run: |
+          $rawVer = "${{ steps.version.outputs.version }}"
+          $isAlpha = "${{ inputs.alpha }}" -eq "true"
+          $outVer = if ($isAlpha -and $rawVer -notmatch "alpha") { "$rawVer-alpha" } else { $rawVer }
+
+          # MSIX version must be 4 numeric parts (major.minor.build.revision), with revision=0 for Microsoft Store
+          if ($rawVer -match '^(\d+)\.(\d+)\.(\d+)') {
+            $msixVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
+          } elseif ($rawVer -match '^(\d+)\.(\d+)') {
+            $msixVersion = "$($Matches[1]).$($Matches[2]).0.0"
+          } else {
+            $msixVersion = "1.0.0.0"
+          }
+
+          $appName = if ($isAlpha) { "Folder Share Alpha" } else { "Folder Share" }
+          $exeName = "$appName.exe"
+          $appDir = "desktopApp/build/compose/binaries/main-release/app/$appName"
+
+          if (-not (Test-Path "$appDir/$exeName")) {
+            Write-Error "Expected app executable not found at $appDir/$exeName"
+            exit 1
+          }
+
+          # Set GitHub Actions repository variables MSIX_IDENTITY_NAME, MSIX_PUBLISHER, and
+          # MSIX_PUBLISHER_DISPLAY_NAME to the exact values from Partner Center -> Product identity.
+          $identityName = if ($env:MSIX_IDENTITY_NAME) {
+            $env:MSIX_IDENTITY_NAME
+          } elseif ($isAlpha) {
+            "HZApps.FolderShareAlpha"
+          } else {
+            "HZApps.FolderShare"
+          }
+          $publisher = if ($env:MSIX_PUBLISHER) { $env:MSIX_PUBLISHER } else { "CN=HZApps" }
+          $publisherDisplayName = if ($env:MSIX_PUBLISHER_DISPLAY_NAME) { $env:MSIX_PUBLISHER_DISPLAY_NAME } else { "HZ Apps" }
+
+          if (-not $env:MSIX_PUBLISHER) {
+            Write-Warning "MSIX_PUBLISHER variable is not set; using placeholder 'CN=HZApps'. Set MSIX_IDENTITY_NAME, MSIX_PUBLISHER, and MSIX_PUBLISHER_DISPLAY_NAME in GitHub Actions variables to match Partner Center before submitting."
+          }
+
+          $stageDir = "msix-stage"
+          if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
+          New-Item -ItemType Directory -Force -Path "$stageDir/Assets" | Out-Null
+
+          Copy-Item -Path "$appDir/*" -Destination $stageDir -Recurse -Force
+
+          $assetsSrc = if ($isAlpha) { "packaging/msix/assets-alpha" } else { "packaging/msix/assets" }
+          Copy-Item -Path "$assetsSrc/*" -Destination "$stageDir/Assets" -Force
+
+          $esc = { param($s) [System.Security.SecurityElement]::Escape($s) }
+          $manifest = Get-Content -Raw "packaging/msix/AppxManifest.xml.template"
+          $manifest = $manifest.Replace("__IDENTITY_NAME__", (& $esc $identityName))
+          $manifest = $manifest.Replace("__PUBLISHER__", (& $esc $publisher))
+          $manifest = $manifest.Replace("__MSIX_VERSION__", $msixVersion)
+          $manifest = $manifest.Replace("__DISPLAY_NAME__", (& $esc $appName))
+          $manifest = $manifest.Replace("__PUBLISHER_DISPLAY_NAME__", (& $esc $publisherDisplayName))
+          $manifest = $manifest.Replace("__EXECUTABLE__", (& $esc $exeName))
+          Set-Content -Path "$stageDir/AppxManifest.xml" -Value $manifest -Encoding UTF8
+
+          $makeAppx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter "makeappx.exe" -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\makeappx\.exe$' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+
+          if (-not $makeAppx) {
+            Write-Error "makeappx.exe not found in Windows SDK installation."
+            exit 1
+          }
+
+          $msixOut = "dist/FolderShare-$outVer-windows-x64.msix"
+          Write-Host "Packing MSIX ($msixVersion) with $($makeAppx.FullName) -> $msixOut"
+          & $makeAppx.FullName pack /d $stageDir /p $msixOut /o
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "makeappx.exe failed with exit code $LASTEXITCODE"
+            exit $LASTEXITCODE
+          }
+
+          Write-Host "Created MSIX package:"
+          Get-Item $msixOut
 
       - name: Upload Windows Artifacts
         uses: actions/upload-artifact@v4
