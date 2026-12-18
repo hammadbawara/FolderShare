@@ -23,7 +23,8 @@ modules:
         JAVA_HOME: /usr/lib/sdk/openjdk21/jvm/openjdk-21
         GRADLE_USER_HOME: /run/build/foldershare/gradle-home
     build-commands:
-      - gradle --init-script packaging/flatpak/offline-init.gradle :desktopApp:createReleaseDistributable -PdesktopOnly=true -PappVersion=0.0.8 --offline --no-daemon
+      - rm -f gradle/gradle-daemon-jvm.properties
+      - gradle --init-script offline-init.gradle :desktopApp:createReleaseDistributable -PdesktopOnly=true -PappVersion=0.0.8 -Dorg.gradle.java.installations.paths=/usr/lib/sdk/openjdk21/jvm/openjdk-21 -Dorg.gradle.java.installations.auto-download=false --offline --no-daemon
       - mkdir -p /app/lib/foldershare /app/bin
       - cp -r "desktopApp/build/compose/binaries/main-release/app/Folder Share/." /app/lib/foldershare/
       - |
@@ -40,4 +41,6 @@ modules:
       - type: git
         url: https://github.com/hammadbawara/FolderShare.git
         commit: e99cae0979c07920640304a9fee3f0418167b6a2
+      - type: file
+        path: offline-init.gradle
       - gradle-deps.json
