@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Folder Share
+GenericName=Local Network File Sharing
+Comment=Zero-touch local network folder sharing and seekable media streaming
+Exec=foldershare
+Icon=io.github.hammadbawara.FolderShare
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=file;share;lan;local;wifi;webdav;stream;media;mdns;
+StartupWMClass=com-hz_apps-foldershare-MainKt

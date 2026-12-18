@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.hammadbawara.FolderShare</id>
+
+  <name>Folder Share</name>
+  <summary>Zero-touch local network folder sharing and streaming</summary>
+
+  <developer id="io.github.hammadbawara">
+    <name>Hammad Bawara</name>
+  </developer>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+
+  <description>
+    <p>
+      Folder Share turns any selected folder on your computer or phone into an
+      instant local network share. No cloud uploads, no USB cables, and no
+      account setup required.
+    </p>
+    <p>
+      Browse directories, download files at full Wi-Fi speeds, or stream large
+      video and audio files directly with smooth seeking.
+    </p>
+    <ul>
+      <li>Zero setup with automatic local peer discovery via mDNS</li>
+      <li>Seekable HTTP 206 media streaming for video and audio</li>
+      <li>WebDAV and web browser access from any device on the same LAN</li>
+      <li>100% private: data stays on your local Wi-Fi or LAN</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.hammadbawara.FolderShare.desktop</launchable>
+
+  <url type="homepage">https://hammadbawara.github.io/FolderShare/</url>
+  <url type="bugtracker">https://github.com/hammadbawara/FolderShare/issues</url>
+  <url type="vcs-browser">https://github.com/hammadbawara/FolderShare</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Discover and browse shared folders from nearby devices</caption>
+      <image>https://raw.githubusercontent.com/hammadbawara/FolderShare/a3aecdbd85fbd923956a2d2c00ec6108926ae81c/website/public/screenshots/pc-devices-screen.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Access shared folders from any web browser on the local network</caption>
+      <image>https://raw.githubusercontent.com/hammadbawara/FolderShare/a3aecdbd85fbd923956a2d2c00ec6108926ae81c/website/public/screenshots/browser-access-screen.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Share folders and stream media to TVs and other devices</caption>
+      <image>https://raw.githubusercontent.com/hammadbawara/FolderShare/a3aecdbd85fbd923956a2d2c00ec6108926ae81c/website/public/screenshots/share-screen-tv-on.png</image>
+    </screenshot>
+  </screenshots>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#d6e3ff</color>
+    <color type="primary" scheme_preference="dark">#1b3c73</color>
+  </branding>
+
+  <content_rating type="oars-1.1" />
+
+  <categories>
+    <category>Network</category>
+    <category>FileTransfer</category>
+  </categories>
+
+  <keywords>
+    <keyword>share</keyword>
+    <keyword>folder</keyword>
+    <keyword>lan</keyword>
+    <keyword>webdav</keyword>
+    <keyword>streaming</keyword>
+    <keyword>mdns</keyword>
+  </keywords>
+
+  <releases>
+    <release version="0.0.8" date="2026-12-16">
+      <url type="details">https://github.com/hammadbawara/FolderShare/releases/tag/v0.0.8</url>
+    </release>
+  </releases>
+</component>
