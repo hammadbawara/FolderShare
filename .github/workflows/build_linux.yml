@@ -69,7 +69,7 @@ jobs:
           echo "Building Linux version: $VERSION"
 
       - name: Build Linux Packages
-        run: ./gradlew :desktopApp:packageLinux -PappVersion="${{ steps.version.outputs.version }}" -PalphaBuild="${{ inputs.alpha }}"
+        run: ./gradlew :desktopApp:packageLinux -PdesktopOnly=true -PappVersion="${{ steps.version.outputs.version }}" -PalphaBuild="${{ inputs.alpha }}"
 
       - name: Package Linux Artifacts
         run: |
