@@ -14,10 +14,17 @@
 # ==============================================================================
 # Compose Multiplatform & Skiko
 # ==============================================================================
--keep class androidx.compose.** { *; }
--keep class org.jetbrains.compose.** { *; }
+# Do NOT add a blanket `-keep class androidx.compose.** { *; }` rule — it keeps
+# the entire ~30 MiB material-icons-extended artifact even though only ~82 icons
+# are referenced. Keep only Skiko/Skia native bindings and Compose runtime internals
+# that use reflection.
 -keep class org.jetbrains.skiko.** { *; }
 -keep class org.jetbrains.skia.** { *; }
+-keep class androidx.compose.runtime.** { *; }
+-dontwarn androidx.compose.**
+-dontwarn org.jetbrains.compose.**
+-dontwarn org.jetbrains.skiko.**
+-dontwarn org.jetbrains.skia.**
 
 # ==============================================================================
 # Netty (used by Ktor Server) & Optional Codecs / Native Integrations
@@ -87,7 +94,6 @@
 -dontwarn okio.**
 -dontwarn okhttp3.**
 -dontwarn javax.annotation.**
--keep class okio.** { *; }
 -keep class okhttp3.** { *; }
 -keep interface okhttp3.** { *; }
 
@@ -95,8 +101,8 @@
 # Kotlinx Serialization & Coroutines
 # ==============================================================================
 -dontnote kotlinx.serialization.**
+-dontwarn kotlinx.coroutines.**
 -keep class kotlinx.coroutines.** { *; }
--keep class kotlinx.serialization.** { *; }
 -keepclassmembers class * {
     *** Companion;
 }
@@ -113,9 +119,8 @@
 # ==============================================================================
 # Room & SQLite
 # ==============================================================================
--keep class androidx.room.** { *; }
--keep class androidx.sqlite.** { *; }
--keep class * extends androidx.room.RoomDatabase
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class androidx.sqlite.driver.bundled.** { *; }
 -dontwarn androidx.room.paging.**
 
 # ==============================================================================
@@ -123,14 +128,16 @@
 # ==============================================================================
 -dontwarn org.koin.**
 -dontwarn io.insert.koin.**
--keep class org.koin.** { *; }
--keep class io.insert.koin.** { *; }
 
 # ==============================================================================
-# Kermit / Ksoup / FileKit
+# Kermit / Ksoup / FileKit / ServiceLoader Providers
 # ==============================================================================
 -dontwarn co.touchlab.kermit.**
--keep class co.touchlab.kermit.** { *; }
--keep class com.fleeksoft.ksoup.** { *; }
--keep class io.github.vinceglb.filekit.** { *; }
+-dontwarn com.fleeksoft.ksoup.**
+-dontwarn io.github.vinceglb.filekit.**
+-keep class io.github.vinceglb.filekit.dialogs.platform.xdg.** { *; }
+-keep class * implements org.freedesktop.dbus.spi.transport.ITransportProvider { *; }
+-keep class * implements io.ktor.client.HttpClientEngineContainer { *; }
+-keep class * implements io.ktor.server.config.ConfigLoader { *; }
+-keep class * implements io.ktor.serialization.kotlinx.KotlinxSerializationExtensionProvider { *; }
 

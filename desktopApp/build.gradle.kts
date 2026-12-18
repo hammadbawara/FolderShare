@@ -6,6 +6,12 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+configurations.configureEach {
+    // Ktor Server Netty transitively pulls in native QUIC libraries for all 5 OS/arch targets (~11.7 MiB).
+    // FolderShare only uses HTTP/1.1 + HTTPS/TLS connectors (no HTTP/3 / QUIC).
+    exclude(group = "io.netty", module = "netty-codec-native-quic")
+}
+
 dependencies {
     implementation(project(":shared"))
 
@@ -38,6 +44,9 @@ compose.desktop {
         }
 
         buildTypes.release.proguard {
+            isEnabled.set(true)
+            optimize.set(false)
+            obfuscate.set(false)
             configurationFiles.from(
                 project.file("proguard-rules.pro"),
                 project(":shared").file("proguard-rules.pro")
@@ -55,13 +64,11 @@ compose.desktop {
             modules(
                 "java.instrument",
                 "java.management",
-                "jdk.unsupported",
                 "java.naming",
-                "java.net.http",
-                "java.security.jgss",
-                "java.sql",
+                "jdk.jfr",
+                "jdk.net",
                 "jdk.security.auth",
-                "jdk.jfr"
+                "jdk.unsupported"
             )
 
             linux {
