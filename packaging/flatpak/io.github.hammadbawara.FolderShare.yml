@@ -1,6 +1,6 @@
 id: io.github.hammadbawara.FolderShare
 runtime: org.freedesktop.Platform
-runtime-version: '24.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.openjdk21
@@ -23,8 +23,7 @@ modules:
         JAVA_HOME: /usr/lib/sdk/openjdk21/jvm/openjdk-21
         GRADLE_USER_HOME: /run/build/foldershare/gradle-home
     build-commands:
-      # Offline Gradle build (requires gradle-deps.json or vendored Gradle cache for Flathub review)
-      - ./gradlew :desktopApp:createReleaseDistributable -PappVersion=0.0.8 --offline --no-daemon
+      - gradle --init-script packaging/flatpak/offline-init.gradle :desktopApp:createReleaseDistributable -PdesktopOnly=true -PappVersion=0.0.8 --offline --no-daemon
       - mkdir -p /app/lib/foldershare /app/bin
       - cp -r "desktopApp/build/compose/binaries/main-release/app/Folder Share/." /app/lib/foldershare/
       - |
@@ -40,5 +39,5 @@ modules:
     sources:
       - type: git
         url: https://github.com/hammadbawara/FolderShare.git
-        tag: v0.0.8
-        commit: a3aecdbd85fbd923956a2d2c00ec6108926ae81c
+        commit: e99cae0979c07920640304a9fee3f0418167b6a2
+      - gradle-deps.json
