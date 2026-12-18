@@ -45,7 +45,7 @@ compose.desktop {
         }
 
         nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage, TargetFormat.Msi, TargetFormat.Exe)
+            targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage, TargetFormat.Msi)
             packageName = appPackageName
             packageVersion = appNumericVersion
             description = "Folder Share - Zero-touch local network folder sharing & streaming"
@@ -158,18 +158,8 @@ val copyReleaseMsi = tasks.register<Copy>("copyReleaseMsi") {
     into(layout.buildDirectory.dir("release"))
 }
 
-val copyReleaseExe = tasks.register<Copy>("copyReleaseExe") {
-    group = "distribution"
-    description = "Copies the generated Windows EXE installer package to build/release/"
-    dependsOn("packageReleaseExe")
-    from(layout.buildDirectory.dir("compose/binaries/main-release/exe")) {
-        include("*.exe")
-    }
-    into(layout.buildDirectory.dir("release"))
-}
-
 tasks.register("packageWindows") {
     group = "distribution"
-    description = "Builds all optimized Windows release packages (.msi, .exe, and .zip) into build/release/"
-    dependsOn(copyReleaseMsi, copyReleaseExe, packageWindowsZip)
+    description = "Builds all optimized Windows release packages (.msi and .zip) into build/release/"
+    dependsOn(copyReleaseMsi, packageWindowsZip)
 }

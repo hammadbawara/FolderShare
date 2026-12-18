@@ -104,17 +104,12 @@ const downloads = targetRelease?.downloads ?? generateDownloadUrls(currentTag);
     <div class="platform-panel" id="panel-windows" role="tabpanel" aria-labelledby="tab-windows" hidden>
       <div class="options-grid">
         <div class="option-card">
-          <h4 class="option-title">Windows Setup (.exe)</h4>
-          <p class="option-desc">Standard 64-bit setup executable for Windows 10 & 11.</p>
-          <a href={downloads.exe} data-asset-id="exe" class="btn btn-primary w-full">
-            Download Setup (.exe)
-          </a>
-        </div>
-
-        <div class="option-card">
-          <h4 class="option-title">Windows Installer (MSI)</h4>
+          <div class="option-title-row">
+            <h4 class="option-title">Windows Installer (MSI)</h4>
+            <span class="recommended-badge">Recommended</span>
+          </div>
           <p class="option-desc">Standard 64-bit installer package for Windows 10 & 11.</p>
-          <a href={downloads.msi} data-asset-id="msi" class="btn btn-secondary w-full">
+          <a href={downloads.msi} data-asset-id="msi" class="btn btn-primary w-full">
             Download Installer (.msi)
           </a>
         </div>
@@ -268,6 +263,30 @@ const downloads = targetRelease?.downloads ?? generateDownloadUrls(currentTag);
     padding: 20px;
     display: flex;
     flex-direction: column;
+  }
+
+  .option-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .option-title-row .option-title {
+    margin-bottom: 0;
+  }
+
+  .recommended-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    white-space: nowrap;
   }
 
   .option-title {

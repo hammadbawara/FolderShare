@@ -45,20 +45,13 @@ const platformData = {
     subtitle: "Windows Downloads",
     binaries: [
       {
-        id: "exe",
-        name: ASSET_CONFIG.exe.name,
-        badge: ASSET_CONFIG.exe.badge,
-        desc: ASSET_CONFIG.exe.desc,
-        url: downloads.exe,
-        filename: ASSET_CONFIG.exe.filenameTemplate(currentVersion),
-      },
-      {
         id: "msi",
         name: ASSET_CONFIG.msi.name,
         badge: ASSET_CONFIG.msi.badge,
         desc: ASSET_CONFIG.msi.desc,
         url: downloads.msi,
         filename: ASSET_CONFIG.msi.filenameTemplate(currentVersion),
+        recommended: true,
       },
       {
         id: "zip",
@@ -190,6 +183,9 @@ const platformData = {
                     <div class="binary-title-row">
                       <span class="binary-title">{binary.name}</span>
                       <span class="binary-badge">{binary.badge}</span>
+                      {binary.recommended && (
+                        <span class="recommended-badge">Recommended</span>
+                      )}
                     </div>
                     <p class="binary-desc">{binary.desc}</p>
                   </div>
@@ -438,6 +434,7 @@ const platformData = {
   .binary-title-row {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
   }
 
@@ -455,6 +452,16 @@ const platformData = {
     background: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
     border-radius: var(--radius-full);
+  }
+
+  .recommended-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    border-radius: var(--radius-full);
+    white-space: nowrap;
   }
 
   .binary-desc {

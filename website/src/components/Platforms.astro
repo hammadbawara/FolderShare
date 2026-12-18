@@ -102,15 +102,15 @@ const downloads = targetRelease?.downloads ?? generateDownloadUrls(currentTag);
         <ul class="platform-feature-list">
           <li>✓ Windows System Tray integration</li>
           <li>✓ Gigabit LAN throughput</li>
-          <li>✓ Standalone MSI installer, Setup EXE & portable ZIP</li>
+          <li>✓ Standalone MSI installer & portable ZIP</li>
         </ul>
 
         <div class="platform-buttons-row">
           <button type="button" class="btn btn-primary" data-open-download-modal data-platform-target="windows">
             Download for Windows
           </button>
-          <a href={downloads.exe} data-asset-id="exe" class="btn btn-ghost" title="Download Windows Setup">
-            Windows EXE ↗
+          <a href={downloads.msi} data-asset-id="msi" class="btn btn-ghost" title="Download Windows MSI Installer (Recommended)">
+            MSI (Recommended) ↗
           </a>
         </div>
       </div>

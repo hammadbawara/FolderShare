@@ -10,7 +10,7 @@ export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com
  * Workflow artifact naming patterns derived directly from:
  * - .github/workflows/build_android.yml -> FolderShare-${VERSION}-android.apk
  * - .github/workflows/build_linux.yml   -> FolderShare-${VERSION}-linux-amd64.deb, FolderShare-${VERSION}-linux-x64.tar.gz
- * - .github/workflows/build_windows.yml -> FolderShare-${VERSION}-windows-x64.exe, .msi, .zip
+ * - .github/workflows/build_windows.yml -> FolderShare-${VERSION}-windows-x64.msi, .zip
  */
 export const ASSET_CONFIG = {
   apk: {
@@ -36,14 +36,6 @@ export const ASSET_CONFIG = {
     badge: ".tar.gz",
     desc: "Universal standalone archive for all Linux distributions",
     filenameTemplate: (ver: string) => `FolderShare-${ver}-linux-x64.tar.gz`,
-  },
-  exe: {
-    suffix: "-windows-x64.exe",
-    regex: /(-windows-x64\.exe|\.exe)$/i,
-    name: "Windows Setup (EXE)",
-    badge: ".exe",
-    desc: "Windows 10 & 11 64-bit setup installer",
-    filenameTemplate: (ver: string) => `FolderShare-${ver}-windows-x64.exe`,
   },
   msi: {
     suffix: "-windows-x64.msi",

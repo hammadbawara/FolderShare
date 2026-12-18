@@ -94,7 +94,7 @@ Alpha builds install **separately** alongside the stable app on Android, Linux, 
 # Build Linux Alpha packages (.deb and .tar.gz)
 ./gradlew :desktopApp:packageLinux -PalphaBuild=true -PappVersion=1.0.0-alpha.1
 
-# Build Windows Alpha packages (.msi, .exe, and .zip)
+# Build Windows Alpha packages (.msi and .zip)
 ./gradlew :desktopApp:packageWindows -PalphaBuild=true -PappVersion=1.0.0-alpha.1
 ```
 

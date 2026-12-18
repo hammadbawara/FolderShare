@@ -18,6 +18,6 @@ tasks.register("packageLinux") {
 
 tasks.register("packageWindows") {
     group = "distribution"
-    description = "Builds Windows release packages (.msi, .exe, and .zip)"
+    description = "Builds Windows release packages (.msi and .zip)"
     dependsOn(":desktopApp:packageWindows")
 }

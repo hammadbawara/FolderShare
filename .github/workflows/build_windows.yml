@@ -116,12 +116,6 @@ jobs:
             Copy-Item $zip.FullName -Destination "dist/FolderShare-$ver-windows-x64.zip"
           }
 
-          # Copy EXE if generated
-          $exe = Get-ChildItem -Path "desktopApp/build/release" -Filter "*.exe" | Select-Object -First 1
-          if ($exe) {
-            Copy-Item $exe.FullName -Destination "dist/FolderShare-$ver-windows-x64.exe"
-          }
-
           Write-Host "Prepared Windows artifacts:"
           Get-ChildItem -Path dist
 
