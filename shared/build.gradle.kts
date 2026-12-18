@@ -41,12 +41,17 @@ val generateAppBuildInfo = tasks.register<GenerateAppBuildInfoTask>("generateApp
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+}
+
+val isDesktopOnly = providers.gradleProperty("desktopOnly").orNull?.toBoolean() == true
+
+if (!isDesktopOnly) {
+    apply(plugin = libs.plugins.androidMultiplatformLibrary.get().pluginId)
 }
 
 kotlin {
@@ -56,29 +61,31 @@ kotlin {
 
     jvm()
     
-    android {
-       namespace = "com.hz_apps.foldershare.shared"
-       compileSdk {
-           version = release(libs.versions.android.compileSdk.get().toInt()) {
-               minorApiLevel = 1
-           }
-       }
-       minSdk = libs.versions.android.minSdk.get().toInt()
-    
-       compilerOptions {
-           jvmTarget = JvmTarget.JVM_11
-       }
-       androidResources {
-           enable = true
-       }
-       withHostTest {
-           isIncludeAndroidResources = true
-       }
-       withDeviceTestBuilder {
-           sourceSetTreeName = "test"
-       }.configure {
-           instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-       }
+    if (!isDesktopOnly) {
+        (this as org.gradle.api.plugins.ExtensionAware).extensions.configure<com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget>("android") {
+            namespace = "com.hz_apps.foldershare.shared"
+            compileSdk {
+                version = release(libs.versions.android.compileSdk.get().toInt()) {
+                    minorApiLevel = 1
+                }
+            }
+            minSdk = libs.versions.android.minSdk.get().toInt()
+
+            compilerOptions {
+                jvmTarget.set(JvmTarget.JVM_11)
+            }
+            androidResources {
+                enable = true
+            }
+            withHostTest {
+                isIncludeAndroidResources = true
+            }
+            withDeviceTestBuilder {
+                sourceSetTreeName = "test"
+            }.configure {
+                instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            }
+        }
     }
     
     sourceSets {
@@ -87,7 +94,9 @@ kotlin {
         val jvmAndAndroidMain = create("jvmAndAndroidMain") {
             dependsOn(commonMain.get())
         }
-        androidMain.get().dependsOn(jvmAndAndroidMain)
+        if (!isDesktopOnly) {
+            findByName("androidMain")?.dependsOn(jvmAndAndroidMain)
+        }
         
         val desktopMain = create("desktopMain") {
             dependsOn(jvmAndAndroidMain)
@@ -103,12 +112,14 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
         }
 
-        androidMain.dependencies {
-            implementation(libs.compose.uiToolingPreview)
-            implementation(libs.compose.uiTooling)
-            implementation(libs.koin.android)
-            implementation(libs.jmdns)
-            implementation(libs.androidx.activity.compose)
+        if (!isDesktopOnly) {
+            findByName("androidMain")?.dependencies {
+                implementation(libs.compose.uiToolingPreview)
+                implementation(libs.compose.uiTooling)
+                implementation(libs.koin.android)
+                implementation(libs.jmdns)
+                implementation(libs.androidx.activity.compose)
+            }
         }
         jvmMain.dependencies {
             implementation(libs.jmdns)
@@ -181,7 +192,9 @@ room {
 }
 
 dependencies {
-    androidRuntimeClasspath(libs.compose.uiTooling)
-    add("kspAndroid", libs.room.compiler)
+    if (!isDesktopOnly) {
+        add("androidRuntimeClasspath", libs.compose.uiTooling)
+        add("kspAndroid", libs.room.compiler)
+    }
     add("kspJvm", libs.room.compiler)
 }

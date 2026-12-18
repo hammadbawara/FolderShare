@@ -31,6 +31,10 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-include(":androidApp")
+val isDesktopOnly = providers.gradleProperty("desktopOnly").orNull?.toBoolean() == true
+
+if (!isDesktopOnly) {
+    include(":androidApp")
+}
 include(":desktopApp")
 include(":shared")
