@@ -30,9 +30,21 @@ modules:
       - rm -f "/app/lib/foldershare/bin/Folder Share" /app/lib/foldershare/lib/libapplauncher.so
       - install -Dm755 /usr/lib/sdk/openjdk21/jvm/openjdk-21/bin/java /app/lib/foldershare/lib/runtime/bin/java
       - |
+        mkdir -p /app/etc
+        cat <<'EOF' > /app/etc/foldershare-fonts.conf
+        <?xml version="1.0"?>
+        <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+        <fontconfig>
+          <dir>/usr/share/fonts</dir>
+          <cachedir prefix="xdg">fontconfig</cachedir>
+        </fontconfig>
+        EOF
+      - |
         cat <<'EOF' > /app/bin/foldershare
         #!/bin/sh
         APPDIR=/app/lib/foldershare/lib/app
+        # Avoid Skiko FontMgr hanging on host fontconfig dirs mounted at /run/host/fonts
+        export FONTCONFIG_FILE=/app/etc/foldershare-fonts.conf
         exec /app/lib/foldershare/lib/runtime/bin/java \
           -Djpackage.app-version=0.0.8 \
           -Dcompose.application.resources.dir="$APPDIR/resources" \
