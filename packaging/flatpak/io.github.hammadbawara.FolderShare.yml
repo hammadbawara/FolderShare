@@ -27,10 +27,20 @@ modules:
       - gradle --init-script offline-init.gradle :desktopApp:createReleaseDistributable -PdesktopOnly=true -PappVersion=0.0.8 -Dorg.gradle.java.installations.paths=/usr/lib/sdk/openjdk21/jvm/openjdk-21 -Dorg.gradle.java.installations.auto-download=false --offline --no-daemon
       - mkdir -p /app/lib/foldershare /app/bin
       - cp -r "desktopApp/build/compose/binaries/main-release/app/Folder Share/." /app/lib/foldershare/
+      - rm -f "/app/lib/foldershare/bin/Folder Share" /app/lib/foldershare/lib/libapplauncher.so
+      - install -Dm755 /usr/lib/sdk/openjdk21/jvm/openjdk-21/bin/java /app/lib/foldershare/lib/runtime/bin/java
       - |
         cat <<'EOF' > /app/bin/foldershare
         #!/bin/sh
-        exec "/app/lib/foldershare/bin/Folder Share" "$@"
+        APPDIR=/app/lib/foldershare/lib/app
+        exec /app/lib/foldershare/lib/runtime/bin/java \
+          -Djpackage.app-version=0.0.8 \
+          -Dcompose.application.resources.dir="$APPDIR/resources" \
+          -Dcompose.application.configure.swing.globals=true \
+          -Dfoldershare.version=0.0.8 \
+          -Dskiko.library.path="$APPDIR" \
+          -cp "$APPDIR/*" \
+          com.hz_apps.foldershare.MainKt "$@"
         EOF
       - chmod +x /app/bin/foldershare
       - install -Dm644 packaging/flatpak/io.github.hammadbawara.FolderShare.desktop /app/share/applications/io.github.hammadbawara.FolderShare.desktop
