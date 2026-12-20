@@ -1,0 +1,96 @@
+---
+// MicrosoftStoreBadge.astro
+import { MICROSOFT_STORE_URL } from '../data/downloads';
+
+interface Props {
+  href?: string;
+  class?: string;
+}
+
+const { href = MICROSOFT_STORE_URL, class: className = '' } = Astro.props;
+---
+
+<a
+  href={href}
+  target="_blank"
+  rel="noopener noreferrer"
+  class={`microsoft-store-badge ${className}`.trim()}
+  aria-label="Get Folder Share from Microsoft Store"
+>
+  <svg
+    width="172"
+    height="52"
+    viewBox="0 0 180 54"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    role="img"
+    aria-hidden="true"
+  >
+    <rect x="0.75" y="0.75" width="178.5" height="52.5" rx="9.25" fill="#121316" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+
+    <!-- Microsoft 4-color logo -->
+    <g transform="translate(14, 14)">
+      <rect x="0" y="0" width="12" height="12" fill="#F25022" />
+      <rect x="14" y="0" width="12" height="12" fill="#7FBA00" />
+      <rect x="0" y="14" width="12" height="12" fill="#00A4EF" />
+      <rect x="14" y="14" width="12" height="12" fill="#FFB900" />
+    </g>
+
+    <!-- Text -->
+    <text
+      x="50"
+      y="19"
+      fill="#E5E7EB"
+      font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
+      font-size="8.5"
+      font-weight="600"
+      letter-spacing="0.06em"
+    >
+      GET IT FROM
+    </text>
+    <text
+      x="50"
+      y="38.5"
+      fill="#FFFFFF"
+      font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
+      font-size="16.5"
+      font-weight="700"
+      letter-spacing="-0.02em"
+    >
+      Microsoft Store
+    </text>
+  </svg>
+</a>
+
+<style>
+  .microsoft-store-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    text-decoration: none;
+    line-height: 0;
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition-normal), box-shadow var(--transition-normal), filter var(--transition-fast);
+  }
+
+  .microsoft-store-badge:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    filter: brightness(1.06);
+  }
+
+  .microsoft-store-badge:active {
+    transform: translateY(0);
+  }
+
+  .microsoft-store-badge:focus-visible {
+    outline: 3px solid var(--md-sys-color-primary-container);
+    outline-offset: 2px;
+  }
+
+  .microsoft-store-badge svg {
+    display: block;
+    height: auto;
+  }
+</style>

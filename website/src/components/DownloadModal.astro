@@ -1,6 +1,7 @@
 ---
 // DownloadModal.astro
 import GooglePlayBadge from './GooglePlayBadge.astro';
+import MicrosoftStoreBadge from './MicrosoftStoreBadge.astro';
 import { GITHUB_RELEASES_URL, fetchTargetRelease, generateDownloadUrls } from '../data/downloads';
 
 const targetRelease = await fetchTargetRelease();
@@ -105,9 +106,15 @@ const downloads = targetRelease?.downloads ?? generateDownloadUrls(currentTag);
       <div class="options-grid">
         <div class="option-card">
           <div class="option-title-row">
-            <h4 class="option-title">Windows Installer (MSI)</h4>
+            <h4 class="option-title">Microsoft Store</h4>
             <span class="recommended-badge">Recommended</span>
           </div>
+          <p class="option-desc">Official release with automatic updates for Windows 10 & 11.</p>
+          <MicrosoftStoreBadge />
+        </div>
+
+        <div class="option-card">
+          <h4 class="option-title">Windows Installer (MSI)</h4>
           <p class="option-desc">Standard 64-bit installer package for Windows 10 & 11.</p>
           <a href={downloads.msi} data-asset-id="msi" class="btn btn-primary w-full">
             Download Installer (.msi)

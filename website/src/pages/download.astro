@@ -2,6 +2,7 @@
 // src/pages/download.astro
 import Layout from '../layouts/Layout.astro';
 import GooglePlayBadge from '../components/GooglePlayBadge.astro';
+import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge.astro';
 import { 
   GITHUB_RELEASES_URL, 
   ASSET_CONFIG, 
@@ -167,6 +168,15 @@ const platformData = {
                   <p class="playstore-banner-desc">Official release with automatic updates for Android phones, tablets &amp; Android TV.</p>
                 </div>
                 <GooglePlayBadge />
+              </div>
+            )}
+            {key === 'windows' && (
+              <div class="playstore-banner">
+                <div class="playstore-banner-info">
+                  <span class="playstore-banner-title">Microsoft Store</span>
+                  <p class="playstore-banner-desc">Official release with automatic updates for Windows 10 &amp; 11.</p>
+                </div>
+                <MicrosoftStoreBadge />
               </div>
             )}
             <div class="binaries-list">

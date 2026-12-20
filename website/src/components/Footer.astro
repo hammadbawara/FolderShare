@@ -1,6 +1,6 @@
 ---
 // Footer.astro
-import { PLAY_STORE_URL } from '../data/downloads';
+import { PLAY_STORE_URL, MICROSOFT_STORE_URL } from '../data/downloads';
 const GITHUB_REPO = "https://github.com/hammadbawara/FolderShare";
 ---
 
@@ -29,6 +29,12 @@ const GITHUB_REPO = "https://github.com/hammadbawara/FolderShare";
             <path d="M3.61 1.814L13.793 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.493-2.491zM5.864 2.658L16.802 8.99l-2.303 2.303-8.635-8.635z"/>
           </svg>
           <span>Google Play</span>
+        </a>
+        <a href={MICROSOFT_STORE_URL} target="_blank" rel="noopener noreferrer" class="footer-link footer-github-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M0 0h11.377v11.372H0Zm12.623 0H24v11.372H12.623ZM0 12.623h11.377V24H0Zm12.623 0H24V24H12.623"/>
+          </svg>
+          <span>Microsoft Store</span>
         </a>
         <a href={`${GITHUB_REPO}`} target="_blank" rel="noopener noreferrer" class="footer-link footer-github-link">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -97,6 +103,7 @@ const GITHUB_REPO = "https://github.com/hammadbawara/FolderShare";
   .footer-links {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 24px;
   }
 

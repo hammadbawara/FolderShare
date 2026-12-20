@@ -1,6 +1,7 @@
 ---
 // Platforms.astro
 import GooglePlayBadge from './GooglePlayBadge.astro';
+import MicrosoftStoreBadge from './MicrosoftStoreBadge.astro';
 import { GITHUB_RELEASES_URL, fetchTargetRelease, generateDownloadUrls } from '../data/downloads';
 
 const targetRelease = await fetchTargetRelease();
@@ -106,11 +107,9 @@ const downloads = targetRelease?.downloads ?? generateDownloadUrls(currentTag);
         </ul>
 
         <div class="platform-buttons-row">
-          <button type="button" class="btn btn-primary" data-open-download-modal data-platform-target="windows">
-            Download for Windows
-          </button>
-          <a href={downloads.msi} data-asset-id="msi" class="btn btn-ghost" title="Download Windows MSI Installer (Recommended)">
-            MSI (Recommended) ↗
+          <MicrosoftStoreBadge />
+          <a href={downloads.msi} data-asset-id="msi" class="btn btn-ghost" title="Download Windows MSI Installer">
+            MSI Installer ↗
           </a>
         </div>
       </div>
