@@ -43,7 +43,7 @@ Browse directories, download files at full Wi-Fi speeds, or stream large video a
 | :--- | :--- | :--- |
 | **Android** | [GitHub Releases](https://github.com/hammadbawara/FolderShare/releases) | Requires Android 8.0+ |
 | **Linux** | [GitHub Releases (.tar.gz / deb)](https://github.com/hammadbawara/FolderShare/releases) | Standalone package |
-| **Windows** | [GitHub Releases (.msix / .zip)](https://github.com/hammadbawara/FolderShare/releases) | Microsoft Store MSIX & portable ZIP |
+| **Windows** | [Microsoft Store](https://apps.microsoft.com/detail/9n9v89rcj9cr) / [GitHub Releases (.msix / .zip)](https://github.com/hammadbawara/FolderShare/releases) | Microsoft Store & portable ZIP |
 
 *Visit the [Official Website](https://hammadbawara.github.io/FolderShare/) for additional documentation.*
 
